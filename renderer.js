@@ -14,7 +14,7 @@
   ];
   // Tracker settings, set by Human Resources or the Company Admin and not editable by the user.
   // This build has no server, so these are the defaults the app uses until settings are received.
-  const RULES = { idleSec: 5 * 60, everySec: 10 * 60, workStart: '09:00', workEnd: '18:00' };
+  const RULES = { idleSec: 5 * 60, everySec: 10 * 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
   const STATUS = { pending: 'Pending HR approval', approved: 'Approved', rejected: 'Rejected' };
 
   // Comes from sign-in in the full product. This test build has no sign-in, so everyone is an employee.
@@ -243,7 +243,7 @@
   // ---------- manual time ----------
   const dateLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   function renderManual() {
-    const rows = [...S.manual].sort((a, b) => b.start - a.start).filter((m, i) => i < 20 || m.status === 'pending');
+    const rows = [...S.manual].sort((a, b) => b.start - a.start).slice(0, 20);
     $('manualList').innerHTML = rows.length ? rows.map((m) => {
       const { task, project } = info(m.taskId);
       return `<div class="entry">
@@ -263,6 +263,7 @@
     const start = new Date(`${date}T${from}:00`).getTime(), end = new Date(`${date}T${to}:00`).getTime();
     if (end <= start) return { error: 'End time must be after start time.' };
     if (end > Date.now()) return { error: 'You cannot add time in the future.' };
+    if (start < midnight() - RULES.manualDays * 86400000) return { error: `You can only add time from the last ${RULES.manualDays} days.` };
     const hits = (a, b) => start < b && end > a;
     const tracked = Object.values(S.days).flat().some((s) => segs(s).some(([a, b]) => hits(a, b)));
     if (tracked) return { error: 'This overlaps time that was already tracked.' };
@@ -283,7 +284,7 @@
   function renderSlots() {
     const date = $('mDate').value, box = $('mSlots');
     const dayStart = date ? new Date(`${date}T00:00:00`).getTime() : NaN;
-    box.hidden = !(date && dayStart <= midnight());
+    box.hidden = !(date && dayStart <= midnight() && dayStart >= midnight() - RULES.manualDays * 86400000);
     if (box.hidden) return;
     // whole minutes, rounded outwards so a suggested slot never overlaps recorded time
     const span = (a, b, extra) => ({ a: Math.max(0, Math.floor((a - dayStart) / 60000)), b: Math.min(1440, Math.ceil((b - dayStart) / 60000)), ...extra });
@@ -319,7 +320,7 @@
     $('manualForm').reset();
     $('mTask').innerHTML = ASSIGNED.map((p) => `<optgroup label="${esc(p.name)}">${p.tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
     $('mTask').value = S.selected;
-    $('mDate').value = dayKey(); $('mDate').max = dayKey();
+    $('mDate').value = dayKey(); $('mDate').max = dayKey(); $('mDate').min = dayKey(new Date(midnight() - RULES.manualDays * 86400000));
     $('mInfo').textContent = ''; $('manualModal').hidden = false;
     const hr = autoApprove();
     $('mNote').textContent = hr ? 'As HR, your time is approved automatically. Test build: it is saved on this computer only.' : 'The time counts only after HR approves it. Test build: requests are saved on this computer and are not sent to HR yet.';
