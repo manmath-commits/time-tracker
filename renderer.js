@@ -16,6 +16,11 @@
   const RULES = { idleSec: 60, everySec: 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
   const STATUS = { pending: 'Pending HR approval', approved: 'Approved', rejected: 'Rejected' };
 
+  // Comes from sign-in in the full product. This test build has no sign-in, so everyone is an employee.
+  // (window.__role only applies to the browser preview, never inside the app.)
+  const ROLE = 'employee';
+  const autoApprove = () => ((!window.api && window.__role) || ROLE) === 'hr';
+
   const ALL = ASSIGNED.flatMap((p) => p.tasks.map((t) => ({ task: t, project: p })));
   const info = (taskId) => ALL.find((x) => x.task.id === taskId) || ALL[0];
 
@@ -149,7 +154,7 @@
       const { task, project } = info(g.taskId);
       return `<div class="tl__block${cls}" style="left:${pct(g.a)}%;width:${pct(g.b) - pct(g.a)}%" data-t="${esc(task.name)}" data-s="${esc(project.name)} · ${clock(mid + g.a * 60000)}–${clock(mid + g.b * 60000)} · ${dur(g.b - g.a)}${note}" data-x="${pct((g.a + g.b) / 2)}"></div>`;
     };
-    const blocks = all.map((g) => block(g, '', g.status === 'approved' ? ' · manual, approved' : '')).join('')
+    const blocks = all.map((g) => (g.status === 'approved' ? block(g, ' manual', ' · manual, approved') : block(g, '', ' · tracker'))).join('')
       + pending.map((g) => block(g, ' pending', ' · manual, pending approval')).join('');
 
     // not tracked = working hours so far, minus tracked and pending time inside them
@@ -162,7 +167,7 @@
         <div class="tl__axis">${hours.filter((_, i) => i % step === 0).map((h) => `<span style="left:${pct(h)}%">${pad(h / 60)}</span>`).join('')}</div>
         <div class="tl__row"><div style="position:relative;flex:1"><div class="tl__lane big">${grid}${work}${blocks}${now}</div></div></div>
       </div>
-      <div class="legend"><span><i class="trk"></i>Tracked</span><span><i class="pend"></i>Pending approval</span><span><i class="blank"></i>Not tracked</span><span class="muted">Working hours ${RULES.workStart}–${RULES.workEnd}</span></div>
+      <div class="legend"><span><i class="trk"></i>Tracked</span><span><i class="man"></i>Manual (approved)</span><span><i class="pend"></i>Requested (not approved)</span><span><i class="blank"></i>Not tracked</span><span class="muted">Working hours ${RULES.workStart}–${RULES.workEnd}</span></div>
       <div class="stats">
         <div><span class="eyebrow">Tracked</span><b>${dur(total)}</b></div>
         <div><span class="eyebrow">Pending approval</span><b>${dur(pendingTotal)}</b></div>
@@ -243,7 +248,7 @@
         <div class="entry__main"><b>${esc(task.name)}</b> <span class="muted small">${esc(project.name)}</span>
           <div class="mono small">${dateLabel(m.start)} · ${clock(m.start)}–${clock(m.end)} · ${dur((m.end - m.start) / 60000)}</div>
           <div class="small muted">${esc(m.reason)}</div></div>
-        <div class="entry__side"><span class="tag ${m.status}">${STATUS[m.status]}</span>
+        <div class="entry__side"><span class="tag ${m.status}">${m.auto ? 'Approved · automatically (HR)' : STATUS[m.status]}</span>
           ${m.status === 'pending' ? `<button class="btn btn--sm btn--ghost" data-withdraw="${m.id}">Withdraw</button>` : ''}</div>
       </div>`;
     }).join('') : '<div class="empty">Missed some hours? Add them here and they go for HR approval.</div>';
@@ -263,7 +268,8 @@
     if (S.manual.some((m) => m.status !== 'rejected' && hits(m.start, m.end))) return { error: 'This overlaps another manual entry.' };
     const minutes = (end - start) / 60000;
     if (!reason) return { error: 'Add a reason so HR can review it.', minutes };
-    return { entry: { id: 'm' + Date.now(), taskId: $('mTask').value, start, end, reason, status: 'pending' }, minutes };
+    const decision = autoApprove() ? { status: 'approved', auto: true } : { status: 'pending' };
+    return { entry: { id: 'm' + Date.now(), taskId: $('mTask').value, start, end, reason, ...decision }, minutes };
   }
   function manualInfo(showError) {
     const r = readManual(), el = $('mInfo');
@@ -272,22 +278,63 @@
     el.style.color = r.error ? 'var(--red-deep)' : 'var(--ink-2)';
     return r;
   }
+  // What is already on the chosen day, plus the not tracked slots the user can click to fill the form.
+  function renderSlots() {
+    const date = $('mDate').value, box = $('mSlots');
+    const dayStart = date ? new Date(`${date}T00:00:00`).getTime() : NaN;
+    box.hidden = !(date && dayStart <= midnight() && dayStart >= midnight() - RULES.manualDays * 86400000);
+    if (box.hidden) return;
+    // whole minutes, rounded outwards so a suggested slot never overlaps recorded time
+    const span = (a, b, extra) => ({ a: Math.max(0, Math.floor((a - dayStart) / 60000)), b: Math.min(1440, Math.ceil((b - dayStart) / 60000)), ...extra });
+    const onDay = (s) => s.b > 0 && s.a < 1440 && s.b > s.a;
+    const list = Object.values(S.days).flat().flatMap((s) => segs(s).map(([a, b]) => span(a, b, { cls: '', taskId: s.taskId })))
+      .concat(S.manual.filter((m) => m.status !== 'rejected').map((m) => span(m.start, m.end, { cls: m.status === 'approved' ? ' manual' : ' pending', taskId: m.taskId })))
+      .filter(onDay).sort((x, y) => x.a - y.a);
+    const isToday = dayStart === midnight(), nowMin = Math.floor((Date.now() - dayStart) / 60000);
+    const first = Math.min(hhmm(RULES.workStart), ...list.map((e) => e.a));
+    const last = Math.min(Math.max(hhmm(RULES.workEnd), ...list.map((e) => e.b)), isToday ? nowMin : 1439);
+    const free = []; let at = first;
+    list.forEach((e) => { if (e.a - at >= 5 && at < last) free.push([at, Math.min(e.a, last)]); at = Math.max(at, e.b); });
+    if (last - at >= 5) free.push([at, last]);
+
+    const hh = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+    const lo = Math.floor(Math.min(8 * 60, first) / 60) * 60, hi = Math.min(1440, Math.ceil(Math.max(20 * 60, ...list.map((e) => e.b)) / 60) * 60);
+    const pct = (m) => ((m - lo) / (hi - lo)) * 100;
+    const manual = list.filter((e) => e.cls);
+    box.innerHTML = `
+      <div class="slots__scale mono"><span>${hh(lo)}</span><span>${hh(hi)}</span></div>
+      <div class="tl__lane slots__lane">${list.map((e) => `<i class="tl__block${e.cls}" style="left:${pct(e.a)}%;width:${pct(e.b) - pct(e.a)}%" title="${hh(e.a)}–${hh(e.b)} · ${esc(info(e.taskId).task.name)}"></i>`).join('')}</div>
+      <div class="legend"><span><i class="trk"></i>Tracked</span><span><i class="man"></i>Manual (approved)</span><span><i class="pend"></i>Requested</span><span><i class="blank"></i>Not tracked</span></div>
+      <span class="eyebrow">Not tracked slots · click to fill</span>
+      <div class="slots__list">${free.length ? free.map(([a, b]) => `<button type="button" class="slot${$('mFrom').value === hh(a) && $('mTo').value === hh(b) ? ' on' : ''}" data-from="${hh(a)}" data-to="${hh(b)}">${hh(a)}–${hh(b)} <small>${dur(b - a)}</small></button>`).join('') : '<span class="small muted">No free slot on this day.</span>'}</div>
+      ${manual.length ? `<span class="eyebrow">Manual time on this day</span>${manual.map((e) => `<div class="small"><span class="mono">${hh(e.a)}–${hh(e.b)}</span> · ${esc(info(e.taskId).task.name)} · ${e.cls === ' manual' ? 'Approved' : 'Not approved yet'}</div>`).join('')}` : ''}`;
+  }
+  $('mSlots').addEventListener('click', (e) => {
+    const b = e.target.closest('.slot'); if (!b) return;
+    $('mFrom').value = b.dataset.from; $('mTo').value = b.dataset.to; manualInfo(false); renderSlots();
+  });
   const closeManual = () => { $('manualModal').hidden = true; };
   $('manualOpen').onclick = () => {
     $('manualForm').reset();
     $('mTask').innerHTML = ASSIGNED.map((p) => `<optgroup label="${esc(p.name)}">${p.tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
     $('mTask').value = S.selected;
     $('mDate').value = dayKey(); $('mDate').max = dayKey(); $('mDate').min = dayKey(new Date(midnight() - RULES.manualDays * 86400000));
-    $('mInfo').textContent = ''; $('manualModal').hidden = false; $('mFrom').focus();
+    $('mInfo').textContent = ''; $('manualModal').hidden = false;
+    const hr = autoApprove();
+    $('mNote').textContent = hr ? 'As HR, your time is approved automatically. Test build: it is saved on this computer only.' : 'The time counts only after HR approves it. Test build: requests are saved on this computer and are not sent to HR yet.';
+    $('mSubmit').textContent = hr ? 'Add time' : 'Submit for approval';
+    renderSlots(); $('mFrom').focus();
   };
   $('manualClose').onclick = closeManual;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeManual(); });
-  $('manualForm').addEventListener('input', () => manualInfo(false));
+  $('manualForm').addEventListener('input', () => { manualInfo(false); renderSlots(); });
   $('manualForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const r = manualInfo(true); if (!r.entry) return;
     S.manual.push(r.entry); save(); closeManual(); renderManual(); renderTimeline();
-    log(`manual entry · ${dur(r.minutes)} · pending approval`); toast(`${dur(r.minutes)} submitted for HR approval`);
+    const auto = r.entry.status === 'approved';
+    log(`manual entry · ${dur(r.minutes)} · ${auto ? 'auto-approved (HR)' : 'pending approval'}`); toast(auto ? `${dur(r.minutes)} added and approved` : `${dur(r.minutes)} submitted for HR approval`);
+    renderPicker();
   });
   $('manualList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-withdraw]'); if (!b || !confirm('Withdraw this entry?')) return;

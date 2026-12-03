@@ -85,10 +85,11 @@
         <label class="field"><span class="eyebrow">From</span><input class="input" type="time" id="mFrom"></label>
         <label class="field"><span class="eyebrow">To</span><input class="input" type="time" id="mTo"></label>
       </div>
+      <div class="slots" id="mSlots" hidden></div>
       <label class="field"><span class="eyebrow">Reason</span><textarea class="input" id="mReason" rows="3" maxlength="300" placeholder="e.g. Client call away from the laptop"></textarea></label>
       <p class="small" id="mInfo" role="status"></p>
-      <p class="small muted">The time counts only after HR approves it. Test build: requests are saved on this computer and are not sent to HR yet.</p>
-      <button type="submit" class="btn btn--red btn--block">Submit for approval</button>
+      <p class="small muted" id="mNote">The time counts only after HR approves it. Test build: requests are saved on this computer and are not sent to HR yet.</p>
+      <button type="submit" class="btn btn--red btn--block" id="mSubmit">Submit for approval</button>
     </div>
   </form>
 </div>

@@ -159,3 +159,17 @@ details pre { margin: 0 18px 14px; padding: 10px; background: var(--wash); borde
 select.input { background: var(--panel); }
 textarea.input { height: auto; padding: 8px 11px; resize: vertical; }
 .fields3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+
+.tl__block.manual, .tl__block.manual:hover { background: #2f5d8a; }
+.legend .man { background: #2f5d8a; }
+.slots { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--rule); background: var(--wash); min-width: 0; }
+.slots__scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); }
+.slots__lane { height: 28px; flex: none; background: #fff; }
+.slots .legend { margin: 0; padding: 0; border: 0; gap: 6px 14px; }
+.slots__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.slot { border: 1px dashed var(--ink-3); background: var(--panel); padding: 5px 10px; font: 500 12px var(--mono); }
+.slot small { color: var(--ink-3); margin-left: 4px; }
+.slot:hover { border-color: var(--ink); }
+.slot.on { border: 1px solid var(--ink); background: var(--ink); color: #fff; }
+.slot.on small { color: #cfcbc0; }
+.overlay { place-items: safe center; }
