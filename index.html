@@ -35,6 +35,11 @@
         <div class="panel__head"><h2 class="h2">Timeline · Today</h2><span class="small muted mono" id="todayTotal">0m</span></div>
         <div class="panel__body" id="timeline"></div>
       </section>
+
+      <section class="panel">
+        <div class="panel__head"><h2 class="h2">Manual time</h2><button class="btn btn--sm" id="manualOpen">+ Add missed time</button></div>
+        <div id="manualList"></div>
+      </section>
     </div>
 
     <aside class="stack">
@@ -70,6 +75,23 @@
     </aside>
   </div>
 </main>
+<div class="overlay" id="manualModal" hidden>
+  <form class="modal" id="manualForm" role="dialog" aria-modal="true" aria-labelledby="manualTitle" novalidate>
+    <div class="panel__head"><h2 class="h2" id="manualTitle">Add missed time</h2><button type="button" class="btn btn--sm btn--ghost" id="manualClose">Close</button></div>
+    <div class="modal__body">
+      <label class="field"><span class="eyebrow">Task</span><select class="input" id="mTask"></select></label>
+      <div class="fields3">
+        <label class="field"><span class="eyebrow">Date</span><input class="input" type="date" id="mDate"></label>
+        <label class="field"><span class="eyebrow">From</span><input class="input" type="time" id="mFrom"></label>
+        <label class="field"><span class="eyebrow">To</span><input class="input" type="time" id="mTo"></label>
+      </div>
+      <label class="field"><span class="eyebrow">Reason</span><textarea class="input" id="mReason" rows="3" maxlength="300" placeholder="e.g. Client call away from the laptop"></textarea></label>
+      <p class="small" id="mInfo" role="status"></p>
+      <p class="small muted">The time counts only after HR approves it. Test build: requests are saved on this computer and are not sent to HR yet.</p>
+      <button type="submit" class="btn btn--red btn--block">Submit for approval</button>
+    </div>
+  </form>
+</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="renderer.js"></script>
 </body>

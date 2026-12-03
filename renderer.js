@@ -13,7 +13,8 @@
       { id: 't31', name: 'Desktop app UI' }, { id: 't32', name: 'Idle detection testing' } ] },
   ];
   // Set by the admin, not editable by the user.
-  const RULES = { idleSec: 60, everySec: 60, workStart: '09:00', workEnd: '18:00' };
+  const RULES = { idleSec: 60, everySec: 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
+  const STATUS = { pending: 'Pending HR approval', approved: 'Approved', rejected: 'Rejected' };
 
   const ALL = ASSIGNED.flatMap((p) => p.tasks.map((t) => ({ task: t, project: p })));
   const info = (taskId) => ALL.find((x) => x.task.id === taskId) || ALL[0];
@@ -56,6 +57,10 @@
     return out;
   }
 
+  // manual entries: [{ id, taskId, start, end, reason, status }]
+  S.manual = S.manual || [];
+  const manualToday = () => S.manual.filter((m) => dayKey(new Date(m.start)) === dayKey() && m.status !== 'rejected');
+
   let run = 'stopped', cur = null, lastTick = Date.now(), lastShotAt = 0, win = null, lastWinKey = '', idleSince = 0;
 
   const log = (m) => { const l = $('log'); l.textContent = `${new Date().toLocaleTimeString()}  ${m}\n${l.textContent}`.slice(0, 6000); };
@@ -93,7 +98,8 @@
 
   function renderPicker() {
     const running = run !== 'stopped';
-    const mins = (id) => today().filter((s) => s.taskId === id).reduce((a, s) => a + trackedMs(s) / 60000, 0);
+    const mins = (id) => today().filter((s) => s.taskId === id).reduce((a, s) => a + trackedMs(s) / 60000, 0)
+      + manualToday().filter((m) => m.taskId === id && m.status === 'approved').reduce((a, m) => a + (m.end - m.start) / 60000, 0);
     const collapsed = S.collapsed || [];
     $('picker').innerHTML = ASSIGNED.map((p) => {
       const open = !collapsed.includes(p.id);
@@ -117,13 +123,19 @@
   function renderTimeline() {
     const list = today();
     const mid = midnight(), nowMin = (Date.now() - mid) / 60000;
-    const all = list.flatMap((s) => segs(s).map(([a, b]) => ({ a: (a - mid) / 60000, b: (b - mid) / 60000, s })));
+    const toMin = (ms) => (ms - mid) / 60000;
+    const manual = manualToday().map((m) => ({ a: toMin(m.start), b: toMin(m.end), taskId: m.taskId, status: m.status }));
+    // approved manual time counts as tracked; pending time is shown but not counted
+    const all = list.flatMap((s) => segs(s).map(([a, b]) => ({ a: toMin(a), b: toMin(b), taskId: s.taskId })))
+      .concat(manual.filter((m) => m.status === 'approved'));
+    const pending = manual.filter((m) => m.status === 'pending');
     const total = all.reduce((x, g) => x + (g.b - g.a), 0);
+    const pendingTotal = pending.reduce((x, g) => x + (g.b - g.a), 0);
     $('todayTotal').textContent = dur(total);
-    if (!list.length) { $('timeline').innerHTML = '<div class="empty">Nothing tracked yet today. Press Start to begin.</div>'; return; }
+    if (!list.length && !manual.length) { $('timeline').innerHTML = '<div class="empty">Nothing tracked yet today. Press Start to begin.</div>'; return; }
 
     let lo = 8 * 60, hi = 20 * 60;
-    all.forEach((g) => { lo = Math.min(lo, Math.floor(g.a / 60) * 60); hi = Math.max(hi, Math.ceil(g.b / 60) * 60); });
+    all.concat(pending).forEach((g) => { lo = Math.min(lo, Math.floor(g.a / 60) * 60); hi = Math.max(hi, Math.ceil(g.b / 60) * 60); });
     hi = Math.min(24 * 60, Math.max(hi, Math.ceil(nowMin / 60) * 60)); lo = Math.max(0, lo);
     const pct = (m) => ((m - lo) / (hi - lo)) * 100;
     const step = (hi - lo) / 60 > 14 ? 2 : 1;
@@ -133,14 +145,16 @@
     const grid = hours.map((h) => `<i class="tl__grid" style="left:${pct(h)}%"></i>`).join('');
     const work = `<i class="tl__work" style="left:${pct(ws)}%;width:${pct(we) - pct(ws)}%"></i>`;
     const now = `<i class="tl__now" style="left:${pct(nowMin)}%"></i>`;
-    const blocks = all.map((g) => {
-      const { task, project } = info(g.s.taskId);
-      return `<div class="tl__block" style="left:${pct(g.a)}%;width:${pct(g.b) - pct(g.a)}%" data-t="${esc(task.name)}" data-s="${esc(project.name)} · ${clock(mid + g.a * 60000)}–${clock(mid + g.b * 60000)} · ${dur(g.b - g.a)}" data-x="${pct((g.a + g.b) / 2)}"></div>`;
-    }).join('');
+    const block = (g, cls, note) => {
+      const { task, project } = info(g.taskId);
+      return `<div class="tl__block${cls}" style="left:${pct(g.a)}%;width:${pct(g.b) - pct(g.a)}%" data-t="${esc(task.name)}" data-s="${esc(project.name)} · ${clock(mid + g.a * 60000)}–${clock(mid + g.b * 60000)} · ${dur(g.b - g.a)}${note}" data-x="${pct((g.a + g.b) / 2)}"></div>`;
+    };
+    const blocks = all.map((g) => block(g, '', g.status === 'approved' ? ' · manual, approved' : '')).join('')
+      + pending.map((g) => block(g, ' pending', ' · manual, pending approval')).join('');
 
-    // not tracked = working hours so far, minus tracked time inside them
+    // not tracked = working hours so far, minus tracked and pending time inside them
     const limit = Math.min(we, nowMin);
-    const trackedIn = all.reduce((x, g) => x + Math.max(0, Math.min(g.b, limit) - Math.max(g.a, ws)), 0);
+    const trackedIn = all.concat(pending).reduce((x, g) => x + Math.max(0, Math.min(g.b, limit) - Math.max(g.a, ws)), 0);
     const notTracked = Math.max(0, limit - ws - trackedIn);
 
     $('timeline').innerHTML = `
@@ -148,9 +162,10 @@
         <div class="tl__axis">${hours.filter((_, i) => i % step === 0).map((h) => `<span style="left:${pct(h)}%">${pad(h / 60)}</span>`).join('')}</div>
         <div class="tl__row"><div style="position:relative;flex:1"><div class="tl__lane big">${grid}${work}${blocks}${now}</div></div></div>
       </div>
-      <div class="legend"><span><i class="trk"></i>Tracked</span><span><i class="blank"></i>Not tracked</span><span class="muted">Working hours ${RULES.workStart}–${RULES.workEnd}</span></div>
+      <div class="legend"><span><i class="trk"></i>Tracked</span><span><i class="pend"></i>Pending approval</span><span><i class="blank"></i>Not tracked</span><span class="muted">Working hours ${RULES.workStart}–${RULES.workEnd}</span></div>
       <div class="stats">
         <div><span class="eyebrow">Tracked</span><b>${dur(total)}</b></div>
+        <div><span class="eyebrow">Pending approval</span><b>${dur(pendingTotal)}</b></div>
         <div class="red"><span class="eyebrow">Not tracked</span><b>${dur(notTracked)}</b></div>
       </div>`;
   }
@@ -218,6 +233,67 @@
   $('everyText').textContent = `A screenshot of your screen every ${everyLabel()} while the timer runs.`;
   $('idleText').textContent = `Time pauses after ${RULES.idleSec >= 60 ? RULES.idleSec / 60 + ' min' : RULES.idleSec + ' s'} without keyboard or mouse input.`;
 
+  // ---------- manual time ----------
+  const dateLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  function renderManual() {
+    const rows = [...S.manual].sort((a, b) => b.start - a.start).slice(0, 20);
+    $('manualList').innerHTML = rows.length ? rows.map((m) => {
+      const { task, project } = info(m.taskId);
+      return `<div class="entry">
+        <div class="entry__main"><b>${esc(task.name)}</b> <span class="muted small">${esc(project.name)}</span>
+          <div class="mono small">${dateLabel(m.start)} · ${clock(m.start)}–${clock(m.end)} · ${dur((m.end - m.start) / 60000)}</div>
+          <div class="small muted">${esc(m.reason)}</div></div>
+        <div class="entry__side"><span class="tag ${m.status}">${STATUS[m.status]}</span>
+          ${m.status === 'pending' ? `<button class="btn btn--sm btn--ghost" data-withdraw="${m.id}">Withdraw</button>` : ''}</div>
+      </div>`;
+    }).join('') : '<div class="empty">Missed some hours? Add them here and they go for HR approval.</div>';
+  }
+
+  // returns { entry } when the form is valid, otherwise { error }
+  function readManual() {
+    const date = $('mDate').value, from = $('mFrom').value, to = $('mTo').value, reason = $('mReason').value.trim();
+    if (!date || !from || !to) return { error: 'Choose a date, a start time and an end time.' };
+    const start = new Date(`${date}T${from}:00`).getTime(), end = new Date(`${date}T${to}:00`).getTime();
+    if (end <= start) return { error: 'End time must be after start time.' };
+    if (end > Date.now()) return { error: 'You cannot add time in the future.' };
+    if (start < midnight() - RULES.manualDays * 86400000) return { error: `You can only add time from the last ${RULES.manualDays} days.` };
+    const hits = (a, b) => start < b && end > a;
+    const tracked = Object.values(S.days).flat().some((s) => segs(s).some(([a, b]) => hits(a, b)));
+    if (tracked) return { error: 'This overlaps time that was already tracked.' };
+    if (S.manual.some((m) => m.status !== 'rejected' && hits(m.start, m.end))) return { error: 'This overlaps another manual entry.' };
+    const minutes = (end - start) / 60000;
+    if (!reason) return { error: 'Add a reason so HR can review it.', minutes };
+    return { entry: { id: 'm' + Date.now(), taskId: $('mTask').value, start, end, reason, status: 'pending' }, minutes };
+  }
+  function manualInfo(showError) {
+    const r = readManual(), el = $('mInfo');
+    const filled = $('mFrom').value && $('mTo').value;
+    el.textContent = r.error && (showError || filled) ? r.error : r.minutes ? `Duration ${dur(r.minutes)}` : '';
+    el.style.color = r.error ? 'var(--red-deep)' : 'var(--ink-2)';
+    return r;
+  }
+  const closeManual = () => { $('manualModal').hidden = true; };
+  $('manualOpen').onclick = () => {
+    $('manualForm').reset();
+    $('mTask').innerHTML = ASSIGNED.map((p) => `<optgroup label="${esc(p.name)}">${p.tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+    $('mTask').value = S.selected;
+    $('mDate').value = dayKey(); $('mDate').max = dayKey(); $('mDate').min = dayKey(new Date(midnight() - RULES.manualDays * 86400000));
+    $('mInfo').textContent = ''; $('manualModal').hidden = false; $('mFrom').focus();
+  };
+  $('manualClose').onclick = closeManual;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeManual(); });
+  $('manualForm').addEventListener('input', () => manualInfo(false));
+  $('manualForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const r = manualInfo(true); if (!r.entry) return;
+    S.manual.push(r.entry); save(); closeManual(); renderManual(); renderTimeline();
+    log(`manual entry · ${dur(r.minutes)} · pending approval`); toast(`${dur(r.minutes)} submitted for HR approval`);
+  });
+  $('manualList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-withdraw]'); if (!b || !confirm('Withdraw this entry?')) return;
+    S.manual = S.manual.filter((m) => m.id !== b.dataset.withdraw); save(); renderManual(); renderTimeline();
+  });
+
   // ---------- 1-second heartbeat ----------
   setInterval(async () => {
     const now = Date.now(), gap = now - lastTick; lastTick = now;
@@ -253,5 +329,5 @@
   window.addEventListener('beforeunload', save);
 
   (async () => { $('env').textContent = JSON.stringify(await api.env(), null, 2); })();
-  renderRun(); renderTimeline();
+  renderRun(); renderTimeline(); renderManual();
 })();
