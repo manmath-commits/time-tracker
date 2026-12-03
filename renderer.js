@@ -3,17 +3,18 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = (n) => String(n).padStart(2, '0');
 
-  // Assigned by the admin. In the full product this list comes from the server; users cannot create or edit projects.
+  // Sample data. In the product, projects and assigned tasks come from the company platform; users cannot create or edit them.
   const ASSIGNED = [
+    { id: 'pr0', name: 'Tech Exactly', color: '#3B3B42', isDefault: true, tasks: [
+      { id: 't01', name: 'Internal meeting' }, { id: 't03', name: 'Training and learning' } ] },
     { id: 'pr1', name: 'PMS Platform', color: '#2F5D8A', tasks: [
-      { id: 't11', name: 'Weekly score report' }, { id: 't12', name: 'Task assignment screen' }, { id: 't13', name: 'Bug fixes' } ] },
+      { id: 't11', name: 'Weekly score report' }, { id: 't12', name: 'Task assignment screen' } ] },
     { id: 'pr2', name: 'FMS Workflows', color: '#1F8A7E', tasks: [
-      { id: 't21', name: 'Step builder' }, { id: 't22', name: 'Approval flow' } ] },
-    { id: 'pr3', name: 'Web Tracker', color: '#85509A', tasks: [
-      { id: 't31', name: 'Desktop app UI' }, { id: 't32', name: 'Idle detection testing' } ] },
+      { id: 't21', name: 'Step builder' } ] },
   ];
-  // Set by the admin, not editable by the user.
-  const RULES = { idleSec: 60, everySec: 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
+  // Tracker settings, set by Human Resources or the Company Admin and not editable by the user.
+  // This build has no server, so these are the defaults the app uses until settings are received.
+  const RULES = { idleSec: 5 * 60, everySec: 10 * 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
   const STATUS = { pending: 'Pending HR approval', approved: 'Approved', rejected: 'Rejected' };
 
   // Comes from sign-in in the full product. This test build has no sign-in, so everyone is an employee.
@@ -22,7 +23,8 @@
   const autoApprove = () => ((!window.api && window.__role) || ROLE) === 'hr';
 
   const ALL = ASSIGNED.flatMap((p) => p.tasks.map((t) => ({ task: t, project: p })));
-  const info = (taskId) => ALL.find((x) => x.task.id === taskId) || ALL[0];
+  // time on a task that is no longer assigned is kept, under a neutral label
+  const info = (taskId) => ALL.find((x) => x.task.id === taskId) || { task: { id: taskId, name: 'Removed task' }, project: { name: 'No longer assigned' } };
 
   // Preview fallback so the UI can be opened in a normal browser. In the app, preload.js provides window.api.
   const api = window.api || {
@@ -91,7 +93,7 @@
       ? (cur && trackedMs(cur) > 0 ? `Last session ${dur(trackedMs(cur) / 60000)} on <b>${esc(info(cur.taskId).task.name)}</b>.` : 'Select a task below, then press Start.')
       : run === 'idle' ? 'No activity detected. Click or press any key to resume.'
       : `Recording time on <b>${esc(sel.task.name)}</b> <span class="muted">· ${esc(sel.project.name)}</span>`;
-    $('pickHint').textContent = running ? 'Stop the timer to switch task' : 'Assigned to you by your admin';
+    $('pickHint').textContent = running ? 'Stop the timer to switch task' : 'Tasks assigned to you';
     renderTimer(); renderPicker();
   }
 
@@ -114,7 +116,7 @@
       <button class="grp" data-grp="${p.id}" aria-expanded="${open}">
         <span class="chev${open ? ' open' : ''}" aria-hidden="true"></span>
         <span class="eyebrow"><i class="swatch" style="background:${p.color}"></i>${esc(p.name)}</span>
-        <span class="small muted">${p.tasks.length} tasks${hasSel && !open ? ' · selected inside' : ''}</span>
+        <span class="small muted">${p.isDefault ? 'Company default · ' : ''}${p.tasks.length} ${p.tasks.length === 1 ? 'task' : 'tasks'}${hasSel && !open ? ' · selected inside' : ''}</span>
         <span class="mono small grp__t">${dur(total)}</span>
       </button>
       ${open ? p.tasks.map((t) => `

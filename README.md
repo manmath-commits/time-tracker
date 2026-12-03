@@ -1,22 +1,27 @@
 # Time Tracker
 
-A lightweight, cross-platform desktop time tracker. Pick a project, press **Start**,
+A lightweight, cross-platform desktop time tracker. Pick an assigned task, press **Start**,
 and the app records your working time, pauses automatically when you step away, and
 captures periodic screenshots. All data stays on your computer.
 
-> **Status: feasibility build (v0.1).** This version proves that timers, idle detection
-> and screenshots work reliably on Windows, macOS and Linux. Task assignment and server
-> sync are planned next (see [Roadmap](#roadmap)).
+> **Status: prototype (v0.1).** Timers, idle detection and screenshots run on the device.
+> There is no sign-in or server yet: projects and tasks are sample data and manual time
+> requests are not sent anywhere (see [Roadmap](#roadmap)).
 
 ## Features
 
 | Feature | Details |
 |---|---|
-| Per-project timers | Create projects, track one at a time, see running totals per project |
-| Automatic idle pause | Timer stops after a configurable period without keyboard or mouse input |
-| Periodic screenshots | Captured at a configurable interval while the timer runs, one image per screen |
+| Assigned tasks | Tasks are grouped under projects, including a company default project. Users cannot create or edit them |
+| Idle pause | Pauses after 5 minutes without input; resumes only on a mouse click or key press |
+| Screenshots | One image per screen, on Start and then every 10 minutes while the timer runs |
+| Today's timeline | Tracked, approved manual, requested and not tracked time |
+| Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
 | Active window | Shows the application and window title currently in use |
-| Local storage | Projects, totals and screenshots are stored on the device only |
+| Local storage | Time, requests and screenshots are stored on the device only |
+
+The idle limit, screenshot interval and working hours (09:00 to 18:00) are company settings.
+This build uses their default values.
 
 ## Installation
 
@@ -52,12 +57,12 @@ chmod +x TimeTracker-*.AppImage && ./TimeTracker-*.AppImage
 
 ## Usage
 
-1. Choose a project, or create one with **+ New project**.
-2. Press **Start**. The timer runs and screenshots are taken at the configured interval.
-3. Stop touching the keyboard and mouse: the timer pauses once the idle limit is reached
-   and resumes on activity.
-4. Press **Stop** to save the session to the project total.
-5. Use **Open screenshots folder** to view captured images.
+1. Choose a task under **My tasks**.
+2. Press **Start**. The timer runs and screenshots are taken at the set interval.
+3. After 5 minutes without input the timer pauses. Click or press any key to resume.
+4. Press **Stop** to save the session. Today's timeline updates.
+5. Use **+ Add missed time** for work the tracker did not record.
+6. Use **Open screenshots folder** to view captured images.
 
 ## Platform support
 
@@ -87,7 +92,8 @@ tag such as `v0.1.0`.
 |---|---|
 | `main.js` | Main process: screenshots, idle detection, active window, file storage |
 | `preload.js` | Secure bridge between the main process and the UI |
-| `index.html` | User interface and timer logic |
+| `index.html`, `app.css` | User interface |
+| `renderer.js` | Timer, idle, timeline and manual time logic |
 | `.github/workflows/build.yml` | Cross-platform installer build |
 
 ## Privacy
@@ -98,11 +104,11 @@ and comply with applicable data-protection law.
 
 ## Roadmap
 
-- Task and project assignment from a central server
-- Sync of time entries and screenshots to object storage
-- Manual time entries with approval
+- Sign-in with company platform accounts
+- Projects, assigned tasks and tracker settings from the platform
+- Sync of time entries, screenshots and manual requests
+- Screenshot blur
 - Signed installers (Windows certificate, Apple notarization)
-- Screenshot blur, retention rules and admin reporting
 
 ## License
 
