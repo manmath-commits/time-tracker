@@ -16,7 +16,7 @@ captures periodic screenshots. All data stays on your computer.
 | Idle pause | Pauses after 5 minutes without input; resumes only on a mouse click or key press |
 | Screenshots | One image per screen, on Start and then every 10 minutes while the timer runs |
 | Today's timeline | Tracked, approved manual, requested and not tracked time |
-| Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
+| Manual time | For any past date: pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
 | Active window | Shows the application and window title currently in use |
 | Local storage | Time, requests and screenshots are stored on the device only |
 
