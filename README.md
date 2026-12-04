@@ -5,7 +5,7 @@ and the app records your working time, pauses automatically when you step away, 
 captures periodic screenshots. All data stays on your computer.
 
 > **Status: prototype (v0.1).** Timers, idle detection and screenshots run on the device.
-> There is no sign-in or server yet: projects and tasks are sample data and manual time
+> Sign-in uses sample accounts and there is no server yet: projects and tasks are sample data and manual time
 > requests are not sent anywhere (see [Roadmap](#roadmap)).
 
 ## Features
@@ -13,7 +13,8 @@ captures periodic screenshots. All data stays on your computer.
 | Feature | Details |
 |---|---|
 | Assigned tasks | Tasks are grouped under projects, including a company default project. Users cannot create or edit them |
-| Idle pause | Pauses after 5 minutes without input; resumes only on a mouse click or key press |
+| Sign-in | Prototype sign-in with sample accounts, shown on the sign-in screen, and a forgot password screen. No server yet |
+| Idle pause | Pauses after 10 seconds without input (a testing value; the product default is 5 minutes); resumes only on a mouse click or key press |
 | Screenshots | One image per screen, on Start and then every 10 minutes while the timer runs |
 | Today's timeline | Tracked, approved manual, requested and not tracked time |
 | Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
@@ -21,45 +22,91 @@ captures periodic screenshots. All data stays on your computer.
 | Local storage | Time, requests and screenshots are stored on the device only |
 
 The idle limit, screenshot interval and working hours (09:00 to 18:00) are company settings.
-This build uses their default values.
+This build uses their default values, except the idle limit, which is shortened for testing.
 
 ## Installation
 
-Download the installer for your system from the **Actions → Build installers → Artifacts**
-section of this repository.
+Get the installer for your system from **Actions → Build installers → latest run → Artifacts**
+(sign in to GitHub, download the zip and unzip it).
 
-| System | File | Notes |
-|---|---|---|
-| Windows 10/11 | `TimeTracker-Setup-*.exe` or `TimeTracker-Portable-*.exe` | Choose **More info → Run anyway** on the SmartScreen warning (unsigned build) |
-| macOS (Apple Silicon and Intel) | `TimeTracker-*-mac-*.dmg` | Drag to Applications, then right-click → **Open** on first launch |
-| Linux | `TimeTracker-*.AppImage` or `.deb` | See [Linux notes](#linux-notes) |
+| System | File |
+|---|---|
+| Windows 10/11 | `TimeTracker-Setup-*.exe` (or `TimeTracker-Portable-*.exe`, which runs without installing) |
+| Mac with Apple chip | `TimeTracker-*-mac-arm64.dmg` |
+| Mac with Intel chip | `TimeTracker-*-mac-x64.dmg` |
+| Linux | `TimeTracker-*.AppImage` or `.deb` |
 
-### macOS setup
+> These builds are **not signed**, so your system will warn you or block them. Only follow the steps
+> below for a file you downloaded from this repository. On a work computer, ask your IT team first.
+
+### Windows
+
+**If Windows shows "Windows protected your PC" (SmartScreen, Windows 10 and many Windows 11 PCs)**
+
+1. Run the Setup file.
+2. Choose **More info**, then **Run anyway**.
+
+**If Windows 11 blocks it with no "Run anyway" button (Smart App Control)**
+
+Smart App Control cannot allow a single app. To install, it has to be turned off:
+
+1. Open **Windows Security → App & browser control → Smart App Control settings**.
+2. Select **Off**.
+3. Run the Setup file again.
+
+> **Warning:** this lowers protection for **every** app on the computer, not only this one. Depending
+> on your Windows version, you may not be able to turn it on again without resetting Windows, so
+> check that before you switch it off. If you can turn it on again, the tracker may then be blocked
+> from opening. If you are not comfortable with this, do not install on that computer.
+
+After installing, open **Time Tracker Test** from the Desktop shortcut or the Start menu.
+
+### macOS
 
 1. Open the `.dmg` and drag **Time Tracker Test** into Applications.
-2. First launch: right-click the app → **Open** → **Open**.
-   If macOS reports the app as damaged, run:
+2. Open it. macOS will say it cannot verify the developer. Close that message.
+3. Open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**.
+   On older macOS versions you can instead right-click the app → **Open** → **Open**.
+4. If macOS says the app is damaged, run this in Terminal, then open it again:
    `xattr -cr "/Applications/Time Tracker Test.app"`
-3. Open **System Settings → Privacy & Security** and enable **Screen Recording**
-   (and **Accessibility** for window titles) for the app, then restart it.
+5. In **Privacy & Security**, allow **Screen Recording** (for screenshots) and **Accessibility**
+   (for window titles and click detection), then restart the app.
+
+Do not turn off Gatekeeper for the whole computer. The steps above allow only this app.
+
+### Linux
+
+```bash
+# screenshot and window tools (on KDE install spectacle instead of gnome-screenshot)
+sudo apt install -y x11-utils gnome-screenshot
+
+# AppImage: no installation needed
+chmod +x TimeTracker-*.AppImage
+./TimeTracker-*.AppImage
+
+# or install the .deb
+sudo apt install ./TimeTracker-*.deb
+```
+
+If the AppImage does not start on Ubuntu 22.04 or newer, install FUSE:
+`sudo apt install libfuse2` (`libfuse2t64` on 24.04 and newer).
 
 ### Linux notes
 
-```bash
-sudo apt install -y x11-utils gnome-screenshot   # KDE: install spectacle instead
-chmod +x TimeTracker-*.AppImage && ./TimeTracker-*.AppImage
-```
-
 - **X11 sessions:** all features work.
-- **Wayland sessions (GNOME):** idle detection uses GNOME's idle monitor and screenshots
-  use `gnome-screenshot`, which avoids a share prompt on every capture. Active-window
-  detection is not available on Wayland.
+- **Wayland sessions (GNOME):** idle detection uses GNOME's idle monitor and screenshots use
+  `gnome-screenshot`, which avoids a share prompt on every capture. Active-window detection is not
+  available, and any input resumes the timer.
+
+### Signing in
+
+This is a prototype without a server. Use the sample account shown on the sign-in screen.
 
 ## Usage
 
-1. Choose a task under **My tasks**.
+1. Sign in, then choose a task under **My tasks**.
 2. Press **Start**. The timer runs and screenshots are taken at the set interval.
-3. After 5 minutes without input the timer pauses. Click or press any key to resume.
+3. After 10 seconds without input the timer pauses. Click or press any key to resume.
 4. Press **Stop** to save the session. Today's timeline updates.
 5. Use **+ Add missed time** for work the tracker did not record.
 6. Use **Open screenshots folder** to view captured images.

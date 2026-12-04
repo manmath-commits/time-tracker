@@ -14,13 +14,27 @@
   ];
   // Tracker settings, set by Human Resources or the Company Admin and not editable by the user.
   // This build has no server, so these are the defaults the app uses until settings are received.
-  const RULES = { idleSec: 5 * 60, everySec: 10 * 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
+  // idleSec is 10 seconds for testing only; the product default is 5 minutes.
+  const RULES = { idleSec: 10, everySec: 10 * 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
   const STATUS = { pending: 'Pending HR approval', approved: 'Approved', rejected: 'Rejected' };
 
-  // Comes from sign-in in the full product. This test build has no sign-in, so everyone is an employee.
-  // (window.__role only applies to the browser preview, never inside the app.)
-  const ROLE = 'employee';
-  const autoApprove = () => ((!window.api && window.__role) || ROLE) === 'hr';
+  // ---------- sign-in ----------
+  // Prototype only: in the product the company platform checks the email and password. These are sample accounts.
+  const ACCOUNTS = [
+    { email: 'employee@example.com', password: 'demo1234', name: 'Aarav Mehta', role: 'employee', roleLabel: 'Employee' },
+    { email: 'hr@example.com', password: 'demo1234', name: 'Neha Kulkarni', role: 'hr', roleLabel: 'Human Resources' },
+  ];
+  const COMPANY = 'Tech Exactly';
+  const SESSION_MS = 8 * 3600000; // signed out after 8 hours without activity
+  const LOCK_TRIES = 5, LOCK_MS = 15 * 60000;
+  const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
+  const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  let session = readJson('tt-session');
+  if (session && Date.now() - session.at > SESSION_MS) session = null;
+  const me = (session && ACCOUNTS.find((a) => a.email === session.email)) || null;
+  // each account keeps its own records; the employee account keeps what was saved before sign-in existed
+  const STORE = !me || me.role === 'employee' ? 'tt3' : `tt3:${me.email}`;
+  const autoApprove = () => !!me && me.role === 'hr';
 
   const ALL = ASSIGNED.flatMap((p) => p.tasks.map((t) => ({ task: t, project: p })));
   // time on a task that is no longer assigned is kept, under a neutral label
@@ -47,12 +61,12 @@
 
   // ---------- state (saved locally) ----------
   function load() {
-    try { const s = JSON.parse(localStorage.getItem('tt3')); if (s && s.days) return s; } catch (e) {}
+    const s = me && readJson(STORE); if (s && s.days) return s;
     return { selected: ALL[0].task.id, days: {} };
   }
   const S = load();
   if (!ALL.some((x) => x.task.id === S.selected)) S.selected = ALL[0].task.id;
-  const save = () => { try { localStorage.setItem('tt3', JSON.stringify(S)); } catch (e) {} };
+  const save = () => { if (me) writeJson(STORE, S); };
   const today = () => (S.days[dayKey()] = S.days[dayKey()] || []);
   const idleMs = (s) => s.idle.reduce((a, i) => a + (i.end - i.start), 0);
   const trackedMs = (s) => Math.max(0, s.end - s.start - idleMs(s));
@@ -343,10 +357,62 @@
     S.manual = S.manual.filter((m) => m.id !== b.dataset.withdraw); save(); renderManual(); renderTimeline();
   });
 
+  // ---------- sign-in screens ----------
+  function signOut() {
+    if (run !== 'stopped') stop(); // a running timer is stopped and saved first
+    save();
+    try { localStorage.removeItem('tt-session'); } catch (e) {}
+    location.reload();
+  }
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const showForgot = (on) => {
+    $('loginForm').hidden = on; $('forgotForm').hidden = !on;
+    $('lError').textContent = ''; $('fError').textContent = ''; $('fDone').hidden = true; $('fSubmit').hidden = false;
+    if (on) $('fEmail').value = $('lEmail').value.trim();
+    $(on ? 'fEmail' : 'lEmail').focus();
+  };
+  $('signOut').onclick = signOut;
+  $('forgotOpen').onclick = () => showForgot(true);
+  $('forgotBack').onclick = () => showForgot(false);
+  $('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = $('lEmail').value.trim().toLowerCase(), password = $('lPassword').value, error = $('lError');
+    if (!email || !password) { error.textContent = 'Enter your email and password.'; return; }
+    if (!validEmail(email)) { error.textContent = 'Enter a valid email address.'; return; }
+    const locks = readJson('tt-lock') || {};
+    let lock = locks[email] || { tries: 0, until: 0 };
+    if (lock.until && lock.until <= Date.now()) lock = { tries: 0, until: 0 };
+    const locked = () => `Too many failed attempts. Try again in ${Math.ceil((lock.until - Date.now()) / 60000)} minutes.`;
+    if (lock.until) { error.textContent = locked(); return; }
+    const account = ACCOUNTS.find((a) => a.email === email && a.password === password);
+    if (!account) {
+      lock.tries += 1;
+      if (lock.tries >= LOCK_TRIES) lock.until = Date.now() + LOCK_MS;
+      locks[email] = lock; writeJson('tt-lock', locks);
+      error.textContent = lock.until ? locked() : 'Incorrect email or password.';
+      $('lPassword').value = '';
+      return;
+    }
+    delete locks[email]; writeJson('tt-lock', locks);
+    writeJson('tt-session', { email: account.email, at: Date.now() });
+    location.reload();
+  });
+  $('forgotForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = validEmail($('fEmail').value.trim());
+    $('fError').textContent = ok ? '' : 'Enter a valid email address.';
+    $('fDone').hidden = !ok; $('fSubmit').hidden = ok;
+  });
+
   // ---------- 1-second heartbeat ----------
   setInterval(async () => {
     const now = Date.now(), gap = now - lastTick; lastTick = now;
+    if (!me) return;
     const ir = await api.idle(); renderChecks(ir);
+    // 8 hours without keyboard or mouse input ends the session
+    if (now - session.at > SESSION_MS) { signOut(); return; }
+    const lastInput = now - ir.s * 1000;
+    if (lastInput - session.at > 30000) { session.at = lastInput; writeJson('tt-session', session); }
     if (run === 'stopped') return;
 
     // computer slept or app was suspended: do not count that time
@@ -372,6 +438,7 @@
 
   setInterval(() => { if (run !== 'stopped') { save(); renderTimeline(); renderPicker(); } }, 5000);
   setInterval(async () => {
+    if (!me) return;
     win = await api.activeWindow(); renderWin();
     if (win && win.ok) { const k = `${win.app}|${win.title}`; if (k !== lastWinKey) { lastWinKey = k; log(`window → ${win.app} — ${win.title}`); } }
   }, 2000);
@@ -379,4 +446,7 @@
 
   (async () => { $('env').textContent = JSON.stringify(await api.env(), null, 2); })();
   renderRun(); renderTimeline(); renderManual();
+  $('auth').hidden = !!me; $('appMain').hidden = !me; $('topRight').hidden = !me;
+  if (me) { $('whoName').textContent = me.name; $('whoRole').textContent = `${me.roleLabel} · ${COMPANY}`; }
+  else $('lEmail').focus();
 })();
