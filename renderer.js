@@ -114,7 +114,7 @@
   function renderTimer() {
     const secs = cur ? Math.floor(trackedMs(cur) / 1000) : 0;
     $('timer').textContent = fmtHms(secs);
-    document.title = run === 'stopped' ? 'Tech Exactly Time Tracker' : `${fmtHms(secs)} · ${info(S.selected).task.name}`;
+    document.title = run === 'stopped' ? 'TE Work Tracker' : `${fmtHms(secs)} · ${info(S.selected).task.name}`;
   }
 
   function renderPicker() {

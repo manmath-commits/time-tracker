@@ -1,4 +1,4 @@
-# Time Tracker
+# TE Work Tracker
 
 A lightweight, cross-platform desktop time tracker. Pick an assigned task, press **Start**,
 and the app records your working time, pauses automatically when you step away, and
@@ -31,10 +31,10 @@ Get the installer for your system from **Actions → Build installers → latest
 
 | System | File |
 |---|---|
-| Windows 10/11 | `TimeTracker-Setup-*.exe` (or `TimeTracker-Portable-*.exe`, which runs without installing) |
-| Mac with Apple chip | `TimeTracker-*-mac-arm64.dmg` |
-| Mac with Intel chip | `TimeTracker-*-mac-x64.dmg` |
-| Linux | `TimeTracker-*.AppImage` or `.deb` |
+| Windows 10/11 | `TE-Work-Tracker-Setup-*.exe` (or `TE-Work-Tracker-Portable-*.exe`, which runs without installing) |
+| Mac with Apple chip | `TE-Work-Tracker-*-mac-arm64.dmg` |
+| Mac with Intel chip | `TE-Work-Tracker-*-mac-x64.dmg` |
+| Linux | `TE-Work-Tracker-*.AppImage` or `.deb` |
 
 > These builds are **not signed**, so your system will warn you or block them. Only follow the steps
 > below for a file you downloaded from this repository. On a work computer, ask your IT team first.
@@ -59,16 +59,16 @@ Smart App Control cannot allow a single app. To install, it has to be turned off
 > check that before you switch it off. If you can turn it on again, the tracker may then be blocked
 > from opening. If you are not comfortable with this, do not install on that computer.
 
-After installing, open **Time Tracker Test** from the Desktop shortcut or the Start menu.
+After installing, open **TE Work Tracker** from the Desktop shortcut or the Start menu.
 
 ### macOS
 
-1. Open the `.dmg` and drag **Time Tracker Test** into Applications.
+1. Open the `.dmg` and drag **TE Work Tracker** into Applications.
 2. Open it. macOS will say it cannot verify the developer. Close that message.
 3. Open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**.
    On older macOS versions you can instead right-click the app → **Open** → **Open**.
 4. If macOS says the app is damaged, run this in Terminal, then open it again:
-   `xattr -cr "/Applications/Time Tracker Test.app"`
+   `xattr -cr "/Applications/TE Work Tracker.app"`
 5. In **Privacy & Security**, allow **Screen Recording** (for screenshots) and **Accessibility**
    (for window titles and click detection), then restart the app.
 
@@ -81,11 +81,11 @@ Do not turn off Gatekeeper for the whole computer. The steps above allow only th
 sudo apt install -y x11-utils gnome-screenshot
 
 # AppImage: no installation needed
-chmod +x TimeTracker-*.AppImage
-./TimeTracker-*.AppImage
+chmod +x TE-Work-Tracker-*.AppImage
+./TE-Work-Tracker-*.AppImage
 
 # or install the .deb
-sudo apt install ./TimeTracker-*.deb
+sudo apt install ./TE-Work-Tracker-*.deb
 ```
 
 If the AppImage does not start on Ubuntu 22.04 or newer, install FUSE:

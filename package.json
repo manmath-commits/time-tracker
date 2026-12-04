@@ -1,7 +1,7 @@
 {
-  "name": "time-tracker-test",
+  "name": "te-work-tracker",
   "version": "0.1.0",
-  "description": "Feasibility test: screenshot, idle detection, active window",
+  "description": "TE Work Tracker",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -19,8 +19,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.techexactly.timetrackertest",
-    "productName": "Time Tracker Test",
+    "appId": "com.techexactly.worktracker",
+    "productName": "TE Work Tracker",
     "npmRebuild": false,
     "files": [
       "main.js",
@@ -30,24 +30,25 @@
       "app.css",
       "logo.png",
       "fonts/**",
-      "package.json"
+      "package.json",
+      "build/icon.png"
     ],
     "asarUnpack": [
       "node_modules/active-win/**",
       "node_modules/uiohook-napi/**"
     ],
-    "artifactName": "TimeTracker-${version}-${os}-${arch}.${ext}",
+    "artifactName": "TE-Work-Tracker-${version}-${os}-${arch}.${ext}",
     "win": {
       "target": [
         "nsis",
         "portable"
       ],
-      "signAndEditExecutable": false
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "TimeTracker-Setup-${version}-${arch}.${ext}"
+      "artifactName": "TE-Work-Tracker-Setup-${version}-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -69,10 +70,11 @@
       "maintainer": "Tech Exactly <noreply@example.com>"
     },
     "portable": {
-      "artifactName": "TimeTracker-Portable-${version}-${arch}.${ext}"
-    }
+      "artifactName": "TE-Work-Tracker-Portable-${version}-${arch}.${ext}"
+    },
+    "icon": "build/icon.png"
   },
-  "productName": "Time Tracker Test",
+  "productName": "TE Work Tracker",
   "author": {
     "name": "Tech Exactly",
     "email": "noreply@example.com"

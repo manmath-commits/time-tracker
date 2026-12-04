@@ -122,7 +122,7 @@ ipcMain.handle('screenshot', async (_e, label) => {
 app.whenReady().then(() => {
   startClickHook();
   const win = new BrowserWindow({
-    width: 1100, height: 820, minWidth: 760, backgroundColor: '#f4f2ed', autoHideMenuBar: true, title: 'Tech Exactly Time Tracker',
+    width: 1100, height: 820, minWidth: 760, backgroundColor: '#f4f2ed', autoHideMenuBar: true, title: 'TE Work Tracker',
     icon: fs.existsSync(path.join(__dirname, 'build', 'icon.png')) ? path.join(__dirname, 'build', 'icon.png') : undefined,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
