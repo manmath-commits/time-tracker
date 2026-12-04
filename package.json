@@ -22,6 +22,7 @@
     "appId": "com.techexactly.worktracker",
     "productName": "TE Work Tracker",
     "npmRebuild": false,
+    "afterPack": "build/adhoc-sign.js",
     "files": [
       "main.js",
       "preload.js",
@@ -55,7 +56,7 @@
         "dmg",
         "zip"
       ],
-      "identity": "-",
+      "identity": null,
       "category": "public.app-category.productivity",
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "Needed to capture screenshots while tracking time."
