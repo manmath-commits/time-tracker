@@ -1,6 +1,6 @@
 # TE Work Tracker
 
-A lightweight, cross-platform desktop time tracker. Pick an assigned task, press **Start**,
+A lightweight, cross-platform desktop time tracker. Pick an assigned task, press **play**,
 and the app records your working time, pauses automatically when you step away, and
 captures periodic screenshots. All data stays on your computer.
 
@@ -19,6 +19,7 @@ captures periodic screenshots. All data stays on your computer.
 | Today's timeline | Tracked, approved manual, requested and not tracked time |
 | Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
 | Active window | Shows the application and window title currently in use |
+| Widget window | Resizable, with a mini view and keep on top. The button shows the status: green to start, red while tracking, amber when paused. Follows the system light or dark theme |
 | Local storage | Time, requests and screenshots are stored on the device only |
 
 The idle limit, screenshot interval and working hours (09:00 to 18:00) are company settings.
@@ -105,9 +106,9 @@ This is a prototype without a server. Use the sample account shown on the sign-i
 ## Usage
 
 1. Sign in, then choose a task under **My tasks**.
-2. Press **Start**. The timer runs and screenshots are taken at the set interval.
-3. After 10 seconds without input the timer pauses. Click or press any key to resume.
-4. Press **Stop** to save the session. Today's timeline updates.
+2. Press the green **play** button. The timer runs and screenshots are taken at the set interval.
+3. After 10 seconds without input the timer pauses and the button turns amber. Click or press any key to resume.
+4. Press the red **stop** button to save the session. Today's timeline updates.
 5. Use **+ Add missed time** for work the tracker did not record.
 6. Use **Open screenshots folder** to view captured images.
 

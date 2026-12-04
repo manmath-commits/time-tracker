@@ -94,26 +94,24 @@
   function renderRun() {
     const running = run !== 'stopped';
     const b = $('startStop');
-    b.textContent = running ? 'Stop' : 'Start';
-    b.className = `btn btn--block go ${running ? 'btn--ink' : 'btn--red'}`;
     const cls = running ? (run === 'idle' ? 'idle' : 'tracking') : 'stopped';
-    $('dot').className = `dot ${cls}`; $('dot2').className = `dot ${cls}`;
+    $('card').dataset.run = cls;
+    // the button's colour and icon are the status; its name says the same for screen readers
+    const label = cls === 'stopped' ? 'Start timer' : cls === 'tracking' ? 'Stop timer' : 'Paused. Click or press any key to resume';
+    b.title = label; b.setAttribute('aria-label', label);
     const sel = info(S.selected);
-    $('statusText').textContent = !running ? 'Not tracking' : run === 'idle' ? 'Paused · idle' : `Tracking · ${sel.task.name}`;
-    $('stateText').textContent = !running ? 'Ready' : run === 'idle' ? 'Paused · click to resume' : 'Tracking';
-    $('stateText').style.color = run === 'idle' ? 'var(--amber)' : 'var(--ink)';
-    $('timer').classList.toggle('paused', run === 'idle');
-    $('sub').innerHTML = !running
-      ? (cur && trackedMs(cur) > 0 ? `Last session ${dur(trackedMs(cur) / 60000)} on <b>${esc(info(cur.taskId).task.name)}</b>.` : 'Select a task below, then press Start.')
-      : run === 'idle' ? 'No activity detected. Click or press any key to resume.'
-      : `Recording time on <b>${esc(sel.task.name)}</b> <span class="muted">· ${esc(sel.project.name)}</span>`;
-    $('pickHint').textContent = running ? 'Stop the timer to switch task' : 'Tasks assigned to you';
+    $('project').textContent = sel.project.name; $('project').title = sel.project.name;
+    $('task').textContent = sel.task.name; $('task').title = sel.task.name;
+    $('pickHint').textContent = running ? 'Stop the timer to switch task' : 'Pick a task, then press play';
     renderTimer(); renderPicker();
   }
 
   function renderTimer() {
     const secs = cur ? Math.floor(trackedMs(cur) / 1000) : 0;
-    $('timer').textContent = fmtHms(secs);
+    const full = fmtHms(secs);
+    $('timerHm').textContent = full.slice(0, -3);
+    $('timerS').textContent = full.slice(-2);
+    $('timer').setAttribute('aria-label', full);
     document.title = run === 'stopped' ? 'TE Work Tracker' : `${fmtHms(secs)} · ${info(S.selected).task.name}`;
   }
 
@@ -130,12 +128,12 @@
       <button class="grp" data-grp="${p.id}" aria-expanded="${open}">
         <span class="chev${open ? ' open' : ''}" aria-hidden="true"></span>
         <span class="eyebrow"><i class="swatch" style="background:${p.color}"></i>${esc(p.name)}</span>
-        <span class="small muted">${p.isDefault ? 'Company default · ' : ''}${p.tasks.length} ${p.tasks.length === 1 ? 'task' : 'tasks'}${hasSel && !open ? ' · selected inside' : ''}</span>
+        <span class="small muted grp__n">${p.isDefault ? 'Default · ' : ''}${p.tasks.length}${hasSel && !open ? ' · selected' : ''}</span>
         <span class="mono small grp__t">${dur(total)}</span>
       </button>
       ${open ? p.tasks.map((t) => `
         <button class="pick${t.id === S.selected ? ' on' : ''}" role="radio" aria-checked="${t.id === S.selected}" data-id="${t.id}" ${running && t.id !== S.selected ? 'disabled' : ''}>
-          <span class="radio"></span><b>${esc(t.name)}</b><span class="mono small">${dur(mins(t.id))} today</span>
+          <span class="radio"></span><b>${esc(t.name)}</b><span class="mono small muted">${mins(t.id) >= 1 ? dur(mins(t.id)) : ''}</span>
         </button>`).join('') : ''}`;
     }).join('');
   }
@@ -153,13 +151,15 @@
     const total = all.reduce((x, g) => x + (g.b - g.a), 0);
     const pendingTotal = pending.reduce((x, g) => x + (g.b - g.a), 0);
     $('todayTotal').textContent = dur(total);
-    if (!list.length && !manual.length) { $('timeline').innerHTML = '<div class="empty">Nothing tracked yet today. Press Start to begin.</div>'; return; }
+    renderDayLane(all, pending, nowMin);
+    if (!list.length && !manual.length) { $('timeline').innerHTML = '<div class="empty">Nothing tracked yet today. Press play to begin.</div>'; return; }
 
     let lo = 8 * 60, hi = 20 * 60;
     all.concat(pending).forEach((g) => { lo = Math.min(lo, Math.floor(g.a / 60) * 60); hi = Math.max(hi, Math.ceil(g.b / 60) * 60); });
     hi = Math.min(24 * 60, Math.max(hi, Math.ceil(nowMin / 60) * 60)); lo = Math.max(0, lo);
     const pct = (m) => ((m - lo) / (hi - lo)) * 100;
-    const step = (hi - lo) / 60 > 14 ? 2 : 1;
+    const room = Math.max(4, Math.floor(($('timeline').clientWidth || window.innerWidth) / 36));
+    const step = Math.max(1, Math.ceil((hi - lo) / 60 / room));
     const hours = []; for (let h = lo; h <= hi; h += 60) hours.push(h);
     const ws = hhmm(RULES.workStart), we = hhmm(RULES.workEnd);
 
@@ -191,6 +191,15 @@
       </div>`;
   }
 
+  function renderDayLane(all, pending, nowMin) {
+    let lo = Math.min(hhmm(RULES.workStart), nowMin), hi = Math.max(hhmm(RULES.workEnd), nowMin);
+    all.concat(pending).forEach((g) => { lo = Math.min(lo, g.a); hi = Math.max(hi, g.b); });
+    const pct = (m) => ((m - lo) / (hi - lo)) * 100;
+    const bar = (g, cls) => `<i class="tl__block${cls}" style="left:${pct(g.a)}%;width:${pct(g.b) - pct(g.a)}%"></i>`;
+    $('dayLane').innerHTML = all.map((g) => bar(g, g.status === 'approved' ? ' manual' : '')).join('')
+      + pending.map((g) => bar(g, ' pending')).join('') + `<i class="tl__now" style="left:${pct(nowMin)}%"></i>`;
+  }
+
   // tooltip via delegation
   document.addEventListener('mouseover', (e) => {
     const el = e.target.closest && e.target.closest('[data-t]'); const root = $('tl'); if (!root) return;
@@ -205,12 +214,16 @@
     const isIdle = ir.s >= RULES.idleSec || run === 'idle';
     $('idleOut').innerHTML = `<span class="pill"><i class="dot ${isIdle ? 'idle' : 'tracking'}"></i>${isIdle ? 'Idle' : 'Active'}</span> <span class="muted small mono">· ${ir.s}s</span><br><span class="muted small">${run === 'idle' ? 'Waiting for a click or key press' : esc(ir.src || '')}</span>`;
     const next = run === 'tracking' ? Math.max(0, Math.ceil((lastShotAt + RULES.everySec * 1000 - Date.now()) / 1000)) : null;
-    $('nextOut').textContent = next === null ? '–' : `${pad(Math.floor(next / 60))}:${pad(next % 60)}`;
+    const left = next === null ? '–' : `${pad(Math.floor(next / 60))}:${pad(next % 60)}`;
+    $('nextOut').textContent = left;
+    $('nextLine').textContent = next === null ? '' : `Screenshot in ${left}`;
   }
   function renderWin() {
     $('winOut').innerHTML = win && win.ok ? `${esc(win.app)}<br><span class="muted small">${esc(win.title)}</span>` : `<span class="muted">${win ? esc(win.error) : '–'}</span>`;
   }
   function renderShot(r) {
+    $('alert').hidden = r.ok;
+    if (!r.ok) $('alert').textContent = 'Screenshot failed. Tracking continues. See details';
     $('shotOut').innerHTML = r.ok
       ? `<span class="mono">${clock(Date.now())}</span> <span class="muted small">· ${r.files.map((f) => f.kb + ' KB').join(' + ')} · OK</span><br><span class="muted small">${esc(r.method || '')}</span>`
       : `<span style="color:var(--red-deep)">Failed</span><br><span class="muted small">${esc(r.error)}</span>`;
@@ -234,11 +247,25 @@
   function stop() {
     const mins = cur ? trackedMs(cur) / 60000 : 0;
     run = 'stopped'; if (cur) cur.end = Date.now();
+    $('nextLine').textContent = ''; $('nextOut').textContent = '–';
     log(`STOP · +${dur(mins)}`); toast(`Saved ${dur(mins)} to ${info(cur ? cur.taskId : S.selected).task.name}`);
     save(); renderRun(); renderTimeline();
   }
 
-  $('startStop').onclick = () => (run === 'stopped' ? start() : stop());
+  let pressedWhileIdle = false;
+  const notePress = () => { pressedWhileIdle = run === 'idle'; };
+  $('startStop').addEventListener('pointerdown', notePress);
+  $('startStop').addEventListener('keydown', notePress);
+  $('startStop').onclick = () => {
+    const wasIdle = pressedWhileIdle || run === 'idle';
+    pressedWhileIdle = false;
+    if (run === 'stopped') return start();
+    if (!wasIdle) return stop();
+    if (run === 'idle') {
+      cur.idle[cur.idle.length - 1].end = cur.end = Date.now();
+      run = 'tracking'; log('click on pause · timer resumed'); renderRun(); renderTimeline();
+    }
+  };
   $('picker').addEventListener('click', (e) => {
     const g = e.target.closest('.grp');
     if (g) { // expand or collapse a project's tasks
@@ -257,6 +284,8 @@
   // ---------- manual time ----------
   const dateLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   function renderManual() {
+    const waiting = S.manual.filter((m) => m.status === 'pending').length;
+    $('pendingCount').hidden = !waiting; $('pendingCount').textContent = waiting;
     const rows = [...S.manual].sort((a, b) => b.start - a.start).slice(0, 20);
     $('manualList').innerHTML = rows.length ? rows.map((m) => {
       const { task, project } = info(m.taskId);
@@ -404,6 +433,40 @@
     $('fDone').hidden = !ok; $('fSubmit').hidden = ok;
   });
 
+  // ---------- tabs and widget controls ----------
+  const TABS = ['tasks', 'today', 'manual', 'more'];
+  const wide = window.matchMedia('(min-width: 700px) and (min-height: 421px)');
+  function showTab(chosen) {
+    if (!TABS.includes(chosen)) chosen = 'tasks';
+    // in the wide layout the task list is always on screen, so its tab hands over to the timeline
+    const name = chosen === 'tasks' && wide.matches ? 'today' : chosen;
+    TABS.forEach((t) => {
+      $(`tab-${t}`).setAttribute('aria-selected', t === name);
+      $(`tab-${t}`).tabIndex = t === name ? 0 : -1;
+      $(`pane-${t}`).hidden = t !== name && !(t === 'tasks' && wide.matches);
+    });
+    S.tab = chosen; save();
+    if (name === 'today') renderTimeline();
+  }
+  document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    const shown = TABS.filter((t) => $(`tab-${t}`).offsetParent);
+    const next = shown[(shown.indexOf(e.target.dataset.tab) + step + shown.length) % shown.length];
+    showTab(next); $(`tab-${next}`).focus();
+  });
+  wide.addEventListener('change', () => showTab(S.tab));
+  window.addEventListener('resize', () => { if (S.tab === 'today') renderTimeline(); });
+  $('day').onclick = () => showTab('today');
+  $('alert').onclick = () => { if (api.setMini) api.setMini(false); showTab('more'); };
+
+  const showPin = (on) => { $('pinBtn').setAttribute('aria-pressed', on); $('pinBtn').title = on ? 'Stop keeping on top' : 'Keep on top'; };
+  $('pinBtn').onclick = async () => { if (api.setPinned) showPin(await api.setPinned($('pinBtn').getAttribute('aria-pressed') !== 'true')); };
+  $('miniBtn').onclick = () => api.setMini && api.setMini(true);
+  $('expandBtn').onclick = () => api.setMini && api.setMini(false);
+  if (api.windowState) api.windowState().then((w) => showPin(w.pinned));
+
   // ---------- 1-second heartbeat ----------
   setInterval(async () => {
     const now = Date.now(), gap = now - lastTick; lastTick = now;
@@ -445,7 +508,9 @@
   window.addEventListener('beforeunload', save);
 
   (async () => { $('env').textContent = JSON.stringify(await api.env(), null, 2); })();
-  renderRun(); renderTimeline(); renderManual();
+  document.body.classList.toggle('signed-out', !me);
+  if (!me && api.setMini) api.setMini(false);
+  renderRun(); renderTimeline(); renderManual(); showTab(S.tab);
   $('auth').hidden = !!me; $('appMain').hidden = !me; $('topRight').hidden = !me;
   if (me) { $('whoName').textContent = me.name; $('whoRole').textContent = `${me.roleLabel} · ${COMPANY}`; }
   else $('lEmail').focus();

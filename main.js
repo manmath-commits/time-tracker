@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, desktopCapturer, powerMonitor, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, desktopCapturer, powerMonitor, screen, shell, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
@@ -119,13 +119,46 @@ ipcMain.handle('screenshot', async (_e, label) => {
   }
 });
 
+// ---------- widget window: small, resizable, remembers its size, can stay on top ----------
+const SIZE = { width: 380, height: 640 }, MINI = { width: 340, height: 112 };
+const prefsFile = () => path.join(app.getPath('userData'), 'window.json');
+const readPrefs = () => { try { return JSON.parse(fs.readFileSync(prefsFile(), 'utf8')) || {}; } catch (e) { return {}; } };
+let prefs = {};
+const savePrefs = () => { try { fs.writeFileSync(prefsFile(), JSON.stringify(prefs)); } catch (e) {} };
+// only reuse a saved position if it is still on a connected screen
+const onScreen = (b) => screen.getAllDisplays().some(({ workArea: a }) =>
+  b.x < a.x + a.width - 40 && b.x + b.width > a.x + 40 && b.y >= a.y - 10 && b.y < a.y + a.height - 40);
+
+const winOf = (e) => BrowserWindow.fromWebContents(e.sender);
+ipcMain.handle('window-state', () => ({ pinned: !!prefs.pinned }));
+ipcMain.handle('window-pin', (e, on) => {
+  const w = winOf(e);
+  w.setAlwaysOnTop(!!on, 'floating');
+  prefs.pinned = w.isAlwaysOnTop(); savePrefs();
+  return prefs.pinned;
+});
+ipcMain.handle('window-mini', (e, on) => {
+  const w = winOf(e);
+  const [width, height] = w.getContentSize();
+  if (!!on === height <= 230) return;
+  if (w.isMaximized()) w.unmaximize();
+  if (on) { prefs.full = { width, height }; w.setContentSize(MINI.width, MINI.height); }
+  else { const full = prefs.full || SIZE; w.setContentSize(full.width, full.height); }
+  savePrefs();
+});
+
 app.whenReady().then(() => {
   startClickHook();
+  prefs = readPrefs();
+  const saved = prefs.bounds && onScreen(prefs.bounds) ? prefs.bounds : null;
   const win = new BrowserWindow({
-    width: 1100, height: 820, minWidth: 760, backgroundColor: '#f4f2ed', autoHideMenuBar: true, title: 'TE Work Tracker',
+    ...SIZE, ...(saved || {}),
+    useContentSize: true, minWidth: 300, minHeight: 112, backgroundColor: nativeTheme.shouldUseDarkColors ? '#141416' : '#f1efeb', autoHideMenuBar: true, title: 'TE Work Tracker',
+    alwaysOnTop: !!prefs.pinned,
     icon: fs.existsSync(path.join(__dirname, 'build', 'icon.png')) ? path.join(__dirname, 'build', 'icon.png') : undefined,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
+  win.on('close', () => { if (!win.isMaximized() && !win.isMinimized()) { prefs.bounds = win.getContentBounds(); savePrefs(); } });
   win.loadFile('index.html');
 });
 app.on('will-quit', () => { try { if (uio) uio.stop(); } catch (e) {} });

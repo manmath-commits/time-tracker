@@ -6,4 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   screenshot: (label) => ipcRenderer.invoke('screenshot', label),
   lastClick: () => ipcRenderer.invoke('last-click'),
   openFolder: () => ipcRenderer.invoke('open-folder'),
+  windowState: () => ipcRenderer.invoke('window-state'),
+  setPinned: (on) => ipcRenderer.invoke('window-pin', on),
+  setMini: (on) => ipcRenderer.invoke('window-mini', on),
 });
