@@ -26,8 +26,8 @@ This build uses their default values, except the idle limit, which is shortened 
 
 ## Installation
 
-Get the installer for your system from **Actions → Build installers → latest run → Artifacts**
-(sign in to GitHub, download the zip and unzip it).
+**[Download the latest release](https://github.com/manmath-commits/time-tracker/releases/latest)** and pick the
+one file for your system under **Assets**. No sign-in or unzipping is needed.
 
 | System | File |
 |---|---|
@@ -132,6 +132,7 @@ npm run dist       # build installers for the current OS into dist/
 Installers must be built on their target OS. The **Build installers** GitHub Actions
 workflow builds all three: open **Actions → Build installers → Run workflow**, or push a
 tag such as `v0.1.0`.
+Each run also publishes the installers as a release.
 
 ### Project layout
 
