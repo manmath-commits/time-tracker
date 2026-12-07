@@ -1,4 +1,4 @@
-// Assigned work: the company's FMS first, then each project with its tasks.
+// Assigned work: tasks in the company folder first, then each project with its tasks.
 import { ASSIGNED } from '../data/sample.js';
 import { S, save, timer } from '../state.js';
 import { dur, dayKey } from '../lib/time.js';
@@ -14,7 +14,7 @@ export function renderPicker() {
   S.open = S.open || {};
   delete S.collapsed;
   const firstProject = ASSIGNED.find((p) => !p.isCompany);
-  $('picker').innerHTML = ASSIGNED.map((p) => {
+  $('picker').innerHTML = ASSIGNED.filter((p) => p.tasks.length).map((p) => {
     const hasSel = p.tasks.some((t) => t.id === S.selected);
     if (S.open[p.id] === undefined) S.open[p.id] = hasSel;
     const open = S.open[p.id];

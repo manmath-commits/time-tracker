@@ -75,7 +75,7 @@ const closeForm = () => { $('manualModal').hidden = true; };
 
 function openForm() {
   $('manualForm').reset();
-  $('mTask').innerHTML = ASSIGNED.map((p) => `<optgroup label="${esc(p.isCompany ? p.name : `Projects › ${p.name}`)}">${p.tasks.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+  $('mTask').innerHTML = ASSIGNED.filter((p) => p.tasks.length).map((p) => `<optgroup label="${esc(p.isCompany ? p.name : `Projects › ${p.name}`)}">${p.tasks.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
   $('mTask').value = S.selected;
   $('mDate').value = dayKey(); $('mDate').max = dayKey();
   $('mInfo').textContent = ''; $('manualModal').hidden = false;

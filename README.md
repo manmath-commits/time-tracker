@@ -12,7 +12,7 @@ captures periodic screenshots. All data stays on your computer.
 
 | Feature | Details |
 |---|---|
-| Assigned tasks | Tasks are grouped under projects that open and close, including a company default project. Users cannot create or edit them |
+| Assigned tasks | Tasks are grouped under the company folder (shown only when a task in it is assigned) and projects, each of which opens and closes. Users cannot create or edit them |
 | Sign-in | Prototype sign-in with sample accounts, shown on the sign-in screen, and a forgot password screen. No server yet |
 | Idle pause | Pauses after 10 seconds without input (a testing value; the product default is 5 minutes); resumes only on a mouse click or key press |
 | Screenshots | One image per screen, on Start and then every 10 minutes while the timer runs |
