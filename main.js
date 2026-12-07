@@ -147,6 +147,9 @@ ipcMain.handle('window-mini', (e, on) => {
   savePrefs();
 });
 
+// Windows shows notifications only under the installed app's id
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.techexactly.worktracker' : process.execPath);
+
 app.whenReady().then(() => {
   startClickHook();
   prefs = readPrefs();

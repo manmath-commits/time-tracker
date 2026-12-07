@@ -15,7 +15,7 @@
   // Tracker settings, set by Human Resources or the Company Admin and not editable by the user.
   // This build has no server, so these are the defaults the app uses until settings are received.
   // idleSec is 10 seconds for testing only; the product default is 5 minutes.
-  const RULES = { idleSec: 10, everySec: 10 * 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
+  const RULES = { idleSec: 10, everySec: 10 * 60, syncSec: 10 * 60, workStart: '09:00', workEnd: '18:00', manualDays: 7 };
   const STATUS = { pending: 'Pending HR approval', approved: 'Approved', rejected: 'Rejected' };
 
   // ---------- sign-in ----------
@@ -83,6 +83,7 @@
   const manualToday = () => S.manual.filter((m) => dayKey(new Date(m.start)) === dayKey() && m.status !== 'rejected');
 
   let run = 'stopped', cur = null, lastTick = Date.now(), lastShotAt = 0, win = null, lastWinKey = '', idleSince = 0;
+  let idleNote = null;
 
   const log = (m) => { const l = $('log'); l.textContent = `${new Date().toLocaleTimeString()}  ${m}\n${l.textContent}`.slice(0, 6000); };
   function toast(t) {
@@ -103,7 +104,21 @@
     $('project').textContent = sel.project.name; $('project').title = sel.project.name;
     $('task').textContent = sel.task.name; $('task').title = sel.task.name;
     $('pickHint').textContent = running ? 'Stop the timer to switch task' : 'Pick a task, then press play';
-    renderTimer(); renderPicker();
+    renderTimer(); renderPicker(); updateIdleNotice();
+  }
+
+  // One notification each time the timer pauses for idle. It stays up while the user is
+  // away (where the system allows) and is removed once the timer resumes or stops.
+  function updateIdleNotice() {
+    if (run === 'idle' && !idleNote) {
+      idleNote = new Notification('Timer paused: you are idle', {
+        body: `${info(S.selected).task.name}. Click or press any key to resume.`,
+        requireInteraction: true,
+      });
+      log('idle · notification shown');
+    } else if (run !== 'idle' && idleNote) {
+      idleNote.close(); idleNote = null;
+    }
   }
 
   function renderTimer() {
@@ -387,7 +402,8 @@
   });
 
   // ---------- sync with the server ----------
-  // Runs once every idle-time period, and at once on Refresh data and Log out.
+  // Runs every 10 minutes, when the connection returns, on opening the app signed in,
+  // and at once on Refresh data and Log out.
   // There is no server yet: sendToServer is the single place to connect it. Until then
   // nothing leaves this computer and the app says so.
   let lastSyncAt = Date.now(), syncing = null, leaving = false;
@@ -409,6 +425,22 @@
       });
     return syncing;
   }
+  // Tell the user when the computer goes offline. Short drops are ignored, and a
+  // connection that keeps dropping notifies at most once every 5 minutes.
+  const OFFLINE_WAIT_MS = 10000, OFFLINE_REPEAT_MS = 5 * 60000;
+  let offlineTimer = null, offlineToldAt = 0;
+  function onOffline() {
+    clearTimeout(offlineTimer);
+    offlineTimer = setTimeout(() => {
+      if (!me || navigator.onLine || Date.now() - offlineToldAt < OFFLINE_REPEAT_MS) return;
+      offlineToldAt = Date.now();
+      const body = 'Tracking still works. Your data is saved on this computer and will be sent when you are back online.';
+      new Notification('You are offline', { body });
+      log('offline · notification shown');
+    }, OFFLINE_WAIT_MS);
+  }
+  window.addEventListener('offline', onOffline);
+  window.addEventListener('online', () => { clearTimeout(offlineTimer); syncData('reconnect'); });
   $('refreshBtn').onclick = async () => {
     $('refreshBtn').disabled = true;
     const res = await syncData('refresh');
@@ -511,7 +543,7 @@
     if (!me) return;
     const ir = await api.idle(); renderChecks(ir);
     if (leaving) return;
-    if (now - lastSyncAt >= RULES.idleSec * 1000) syncData('timer');
+    if (now - lastSyncAt >= RULES.syncSec * 1000) syncData('timer');
     // 8 hours without keyboard or mouse input ends the session
     if (now - session.at > SESSION_MS) { signOut(); return; }
     const lastInput = now - ir.s * 1000;
@@ -551,6 +583,8 @@
   document.body.classList.toggle('signed-out', !me);
   if (!me && api.setMini) api.setMini(false);
   renderRun(); renderTimeline(); renderManual(); showTab(S.tab);
+  if (me) syncData('start'); // anything left from before goes out first
+  if (me && !navigator.onLine) onOffline();
   $('auth').hidden = !!me; $('appMain').hidden = !me; $('topRight').hidden = !me;
   if (me) {
     $('whoName').textContent = $('menuName').textContent = me.name;

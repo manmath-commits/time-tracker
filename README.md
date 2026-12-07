@@ -20,7 +20,9 @@ captures periodic screenshots. All data stays on your computer.
 | Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
 | Active window | Shows the application and window title currently in use |
 | Widget window | Resizable, with a mini view and keep on top. The button shows the status: green to start, red while tracking, amber when paused. Follows the system light or dark theme |
-| Account menu | **Refresh data** syncs at once; **Log out** stops the timer, syncs and signs out. A sync also runs every idle-time period. There is no server yet, so nothing is sent |
+| Account menu | **Refresh data** syncs at once; **Log out** stops the timer, syncs and signs out. A sync also runs every 10 minutes, when the connection returns and when the app opens. There is no server yet, so nothing is sent |
+| Idle notice | A desktop notification each time the timer pauses for idle, removed when it resumes |
+| Offline notice | A desktop notification when the computer has been offline for 10 seconds. Tracking continues |
 | Local storage | Time, requests and screenshots are stored on the device only |
 
 The idle limit, screenshot interval and working hours (09:00 to 18:00) are company settings.
