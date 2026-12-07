@@ -34,18 +34,17 @@ export function splitAtMidnight(s) {
 }
 
 // Checks a manual time request. Returns { error } or { start, end, reason, minutes }.
-export function validateManual({ date, from, to, reason }, { days, manual, manualDays, now = Date.now() }) {
+export function validateManual({ date, from, to, reason }, { days, manual, now = Date.now() }) {
   if (!date || !from || !to) return { error: 'Choose a date, a start time and an end time.' };
   const start = new Date(`${date}T${from}:00`).getTime(), end = new Date(`${date}T${to}:00`).getTime();
   if (end <= start) return { error: 'End time must be after start time.' };
   if (end > now) return { error: 'You cannot add time in the future.' };
-  if (start < midnight(now) - manualDays * 86400000) return { error: `You can only add time from the last ${manualDays} days.` };
   const hits = (a, b) => start < b && end > a;
   if (Object.values(days).flat().some((s) => segs(s).some(([a, b]) => hits(a, b)))) return { error: 'This overlaps time that was already tracked.' };
   if (manual.some((m) => m.status !== 'rejected' && hits(m.start, m.end))) return { error: 'This overlaps another manual entry.' };
   const minutes = (end - start) / 60000;
   const text = String(reason || '').trim();
-  if (!text) return { error: 'Add a reason so HR can review it.', minutes };
+  if (!text) return { error: 'Add a reason so it can be reviewed.', minutes };
   return { start, end, reason: text, minutes };
 }
 

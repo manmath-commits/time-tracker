@@ -346,3 +346,6 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 @media (max-width: 340px) { .count { margin-left: 3px; } }
 @media (prefers-reduced-motion: reduce) { .btn:active, .go:active { transform: none; } }
 @media (prefers-reduced-transparency: reduce) { .side, .overlay { backdrop-filter: none; } }
+
+/* "Projects" heading between the company FMS and the projects */
+.sect { display: block; margin: 0; padding: 14px 14px 4px; }

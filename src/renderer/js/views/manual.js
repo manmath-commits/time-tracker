@@ -11,12 +11,12 @@ import { renderPicker } from './picker.js';
 import { renderTimer } from './card.js';
 
 const dateLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-const earliest = () => midnight() - RULES.manualDays * 86400000;
 
 export function renderManual() {
   const waiting = S.manual.filter((m) => m.status === 'pending').length;
   $('pendingCount').hidden = !waiting; $('pendingCount').textContent = waiting;
-  const rows = [...S.manual].sort((a, b) => b.start - a.start).slice(0, 20);
+  // the latest 20, plus any older one still waiting, so it can be withdrawn
+  const rows = [...S.manual].sort((a, b) => b.start - a.start).filter((m, i) => i < 20 || m.status === 'pending');
   $('manualList').innerHTML = rows.length ? rows.map((m) => {
     const { task, project } = info(m.taskId);
     return `<div class="entry">
@@ -26,13 +26,13 @@ export function renderManual() {
       <div class="entry__side"><span class="tag ${esc(m.status)}">${m.auto ? 'Approved · automatically (HR)' : esc(STATUS[m.status] || m.status)}</span>
         ${m.status === 'pending' ? `<button class="btn btn--sm btn--ghost" data-withdraw="${esc(m.id)}">Withdraw</button>` : ''}</div>
     </div>`;
-  }).join('') : '<div class="empty">Missed some hours? Add them here and they go for HR approval.</div>';
+  }).join('') : '<div class="empty">Missed some hours? Add them here and they go for approval.</div>';
 }
 
 // shows the duration or what is wrong, and returns the check result
 function checkForm(showError) {
   const input = { date: $('mDate').value, from: $('mFrom').value, to: $('mTo').value, reason: $('mReason').value };
-  const r = validateManual(input, { days: S.days, manual: S.manual, manualDays: RULES.manualDays });
+  const r = validateManual(input, { days: S.days, manual: S.manual });
   const el = $('mInfo');
   const filled = input.from && input.to;
   el.textContent = r.error && (showError || filled) ? r.error : r.minutes ? `Duration ${dur(r.minutes)}` : '';
@@ -44,7 +44,7 @@ function checkForm(showError) {
 function renderSlots() {
   const date = $('mDate').value, box = $('mSlots');
   const dayStart = date ? new Date(`${date}T00:00:00`).getTime() : NaN;
-  box.hidden = !(date && dayStart <= midnight() && dayStart >= earliest());
+  box.hidden = !(date && dayStart <= midnight());
   if (box.hidden) return;
   // whole minutes, rounded outwards so a suggested slot never overlaps recorded time
   const span = (a, b, extra) => ({ a: Math.max(0, Math.floor((a - dayStart) / 60000)), b: Math.min(1440, Math.ceil((b - dayStart) / 60000)), ...extra });
@@ -75,12 +75,12 @@ const closeForm = () => { $('manualModal').hidden = true; };
 
 function openForm() {
   $('manualForm').reset();
-  $('mTask').innerHTML = ASSIGNED.map((p) => `<optgroup label="${esc(p.name)}">${p.tasks.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+  $('mTask').innerHTML = ASSIGNED.map((p) => `<optgroup label="${esc(p.isCompany ? p.name : `Projects › ${p.name}`)}">${p.tasks.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
   $('mTask').value = S.selected;
-  $('mDate').value = dayKey(); $('mDate').max = dayKey(); $('mDate').min = dayKey(new Date(earliest()));
+  $('mDate').value = dayKey(); $('mDate').max = dayKey();
   $('mInfo').textContent = ''; $('manualModal').hidden = false;
   const hr = autoApprove();
-  $('mNote').textContent = hr ? 'As HR, your time is approved automatically. Test build: it is saved on this computer only.' : 'The time counts only after HR approves it. Test build: requests are saved on this computer and are not sent to HR yet.';
+  $('mNote').textContent = hr ? 'As HR, your time is approved automatically. Test build: it is saved on this computer only.' : 'The time counts only after it is approved. Test build: requests are saved on this computer and are not sent yet.';
   $('mSubmit').textContent = hr ? 'Add time' : 'Submit for approval';
   renderSlots(); $('mFrom').focus();
 }
@@ -92,7 +92,7 @@ function submit(e) {
   S.manual.push({ id: 'm' + Date.now(), taskId: $('mTask').value, start: r.start, end: r.end, reason: r.reason, ...decision });
   save(); closeForm(); renderManual(); renderTimeline(); renderPicker(); renderTimer();
   const auto = decision.status === 'approved';
-  toast(auto ? `${dur(r.minutes)} added and approved` : `${dur(r.minutes)} submitted for HR approval`);
+  toast(auto ? `${dur(r.minutes)} added and approved` : `${dur(r.minutes)} submitted for approval`);
 }
 
 export function bindManual() {

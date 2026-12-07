@@ -21,7 +21,6 @@ export function renderTimeline() {
     .concat(manual.filter((m) => m.status === 'approved'));
   const pending = manual.filter((m) => m.status === 'pending');
   const total = all.reduce((x, g) => x + (g.b - g.a), 0);
-  const pendingTotal = pending.reduce((x, g) => x + (g.b - g.a), 0);
   $('todayTotal').textContent = dur(total);
   renderDayLane(all, pending, nowMin);
   renderWeek();
@@ -43,10 +42,6 @@ export function renderTimeline() {
   const blocks = all.map((g) => (g.status === 'approved' ? block(g, ' manual', ' · manual, approved') : block(g, '', ' · tracker'))).join('')
     + pending.map((g) => block(g, ' pending', ' · manual, pending approval')).join('');
 
-  // not tracked = working hours so far, minus tracked and pending time inside them
-  const limit = Math.min(we, nowMin);
-  const trackedIn = all.concat(pending).reduce((x, g) => x + Math.max(0, Math.min(g.b, limit) - Math.max(g.a, ws)), 0);
-  const notTracked = Math.max(0, limit - ws - trackedIn);
   const started = all.length ? clock(mid + Math.min(...all.map((g) => g.a)) * 60000) : '–';
 
   const projects = [...new Map(all.map((g) => [info(g.taskId).project.name, colour(g.taskId)]))];
@@ -59,8 +54,6 @@ export function renderTimeline() {
       <div><span class="label">Tracked today</span><b class="sum__total">${bigDur(total)}</b></div>
       <div class="stats">
         <div><span class="label">Started</span><b>${started}</b></div>
-        <div><span class="label">Pending</span><b>${dur(pendingTotal)}</b></div>
-        <div><span class="label">Not tracked</span><b>${dur(notTracked)}</b></div>
       </div>
     </div>
     <div class="tl" id="tl">

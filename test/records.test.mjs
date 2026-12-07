@@ -5,7 +5,7 @@ import { esc } from '../src/renderer/js/lib/html.js';
 
 const at = (time) => new Date(`2026-03-10T${time}:00`).getTime();
 const session = { start: at('10:00'), end: at('11:00'), idle: [{ start: at('10:20'), end: at('10:30') }] };
-const context = { days: { '2026-03-10': [session] }, manual: [], manualDays: 7, now: at('18:00') };
+const context = { days: { '2026-03-10': [session] }, manual: [], now: at('18:00') };
 const ask = (from, to, extra = {}) => validateManual({ date: '2026-03-10', from, to, reason: 'Client call', ...extra }, context);
 
 test('idle time is not counted', () => {
@@ -22,7 +22,10 @@ test('manual time rejects bad requests', () => {
   assert.match(ask('12:00', '11:00').error, /after start/);
   assert.match(ask('17:00', '19:00').error, /future/);
   assert.match(ask('12:00', '13:00', { reason: '  ' }).error, /reason/);
-  assert.match(ask('12:00', '13:00', { date: '2026-02-01' }).error, /last 7 days/);
+});
+
+test('manual time can be added for any past date', () => {
+  assert.equal(ask('12:00', '13:00', { date: '2025-01-15' }).minutes, 60);
 });
 
 test('free slots are the gaps of 5 minutes or more', () => {
