@@ -8,6 +8,7 @@ import { esc } from '../lib/html.js';
 import { $, toast } from '../ui.js';
 import { renderTimeline } from './timeline.js';
 import { renderPicker } from './picker.js';
+import { renderTimer } from './card.js';
 
 const dateLabel = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const earliest = () => midnight() - RULES.manualDays * 86400000;
@@ -89,7 +90,7 @@ function submit(e) {
   const r = checkForm(true); if (r.error) return;
   const decision = autoApprove() ? { status: 'approved', auto: true } : { status: 'pending' };
   S.manual.push({ id: 'm' + Date.now(), taskId: $('mTask').value, start: r.start, end: r.end, reason: r.reason, ...decision });
-  save(); closeForm(); renderManual(); renderTimeline(); renderPicker();
+  save(); closeForm(); renderManual(); renderTimeline(); renderPicker(); renderTimer();
   const auto = decision.status === 'approved';
   toast(auto ? `${dur(r.minutes)} added and approved` : `${dur(r.minutes)} submitted for HR approval`);
 }
@@ -106,6 +107,6 @@ export function bindManual() {
   });
   $('manualList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-withdraw]'); if (!b || !confirm('Withdraw this entry?')) return;
-    S.manual = S.manual.filter((m) => m.id !== b.dataset.withdraw); save(); renderManual(); renderTimeline(); renderPicker();
+    S.manual = S.manual.filter((m) => m.id !== b.dataset.withdraw); save(); renderManual(); renderTimeline(); renderPicker(); renderTimer();
   });
 }

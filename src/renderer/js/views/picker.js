@@ -1,13 +1,12 @@
 // Assigned tasks grouped by project.
 import { ASSIGNED } from '../data/sample.js';
-import { S, save, today, manualToday, timer } from '../state.js';
-import { dur } from '../lib/time.js';
-import { trackedMs } from '../lib/records.js';
+import { S, save, timer } from '../state.js';
+import { dur, dayKey } from '../lib/time.js';
+import { taskMsOn } from '../lib/records.js';
 import { esc } from '../lib/html.js';
 import { $ } from '../ui.js';
 
-const minutesToday = (taskId) => today().filter((s) => s.taskId === taskId).reduce((a, s) => a + trackedMs(s) / 60000, 0)
-  + manualToday().filter((m) => m.taskId === taskId && m.status === 'approved').reduce((a, m) => a + (m.end - m.start) / 60000, 0);
+const minutesToday = (taskId) => taskMsOn(S.days, S.manual, taskId, dayKey()) / 60000;
 
 export function renderPicker() {
   const running = timer.run !== 'stopped';

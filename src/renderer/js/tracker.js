@@ -12,7 +12,7 @@ import { renderTimeline } from './views/timeline.js';
 import { renderChecks, clearNextShot, renderWin, renderShot } from './views/status.js';
 
 const api = window.api;
-let lastTick = Date.now(), idleSince = 0;
+let lastTick = Date.now(), idleSince = 0, shownDay = dayKey();
 
 const redraw = () => { renderRun(); renderTimeline(); };
 
@@ -82,7 +82,10 @@ async function tick(onSessionExpired) {
   if (now - session.at > SESSION_MS) { onSessionExpired(); return; }
   const lastInput = now - idle.s * 1000;
   if (lastInput - session.at > 30000) { session.at = lastInput; writeJson('tt-session', session); }
-  if (timer.run === 'stopped') return;
+  // a new day starts its totals at zero, also when the timer is not running
+  const newDay = shownDay !== dayKey();
+  shownDay = dayKey();
+  if (timer.run === 'stopped') { if (newDay) redraw(); return; }
   const cur = timer.cur;
 
   // computer slept or app was suspended: do not count that time

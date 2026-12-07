@@ -42,7 +42,7 @@ export const today = () => (S.days[dayKey()] = S.days[dayKey()] || []);
 export const manualToday = () => S.manual.filter((m) => dayKey(new Date(m.start)) === dayKey() && m.status !== 'rejected');
 
 // run: 'stopped' | 'tracking' | 'idle'. cur: the session being recorded, or the one just stopped.
-// carried: time this run already filed under earlier days, so the clock does not restart at midnight.
+// carried: time this run already filed under earlier days, so "Saved ..." can report the whole run.
 export const timer = { run: 'stopped', cur: null, carried: 0, lastShotAt: 0 };
 // set while logging out, so nothing new starts
 export const app = { leaving: false };

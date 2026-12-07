@@ -57,6 +57,14 @@ export function freeSlots(busy, first, last) {
   return free;
 }
 
+// Everything worked on one task on one day: all its sessions plus approved manual time.
+export function taskMsOn(days, manual, taskId, key) {
+  const tracked = (days[key] || []).filter((s) => s.taskId === taskId).reduce((a, s) => a + trackedMs(s), 0);
+  const approved = manual.filter((m) => m.taskId === taskId && m.status === 'approved' && dayKey(new Date(m.start)) === key)
+    .reduce((a, m) => a + (m.end - m.start), 0);
+  return tracked + approved;
+}
+
 // Tracked plus approved manual minutes for each day of the week, Monday first.
 export function weekTotals(days, manual, now = Date.now()) {
   const monday = new Date(midnight(now));

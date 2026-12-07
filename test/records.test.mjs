@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { segs, trackedMs, validateManual, freeSlots, splitAtMidnight, weekTotals } from '../src/renderer/js/lib/records.js';
+import { segs, trackedMs, validateManual, freeSlots, splitAtMidnight, weekTotals, taskMsOn } from '../src/renderer/js/lib/records.js';
 import { esc } from '../src/renderer/js/lib/html.js';
 
 const at = (time) => new Date(`2026-03-10T${time}:00`).getTime();
@@ -63,4 +63,20 @@ test('week totals run Monday to Sunday and count approved manual time only', () 
   assert.equal(week[0].key, '2026-03-09');
   assert.equal(week[6].key, '2026-03-15');
   assert.deepEqual(week.map((d) => d.minutes), [60, 0, 30, 0, 0, 0, 0]);
+});
+
+test("a task's total covers all its sessions of the day", () => {
+  const run = (taskId, from, to) => ({ taskId, start: at(from), end: at(to), idle: [] });
+  const days = {
+    '2026-03-10': [run('a1', '09:00', '10:00'), run('a2', '10:00', '11:00'), run('b1', '11:00', '13:00'), run('a1', '13:00', '13:30')],
+    '2026-03-09': [run('a1', '09:00', '10:00')],
+  };
+  const manual = [
+    { taskId: 'a2', start: at('14:00'), end: at('14:30'), status: 'approved' },
+    { taskId: 'a1', start: at('15:00'), end: at('15:30'), status: 'pending' },
+  ];
+  const minutes = (id) => taskMsOn(days, manual, id, '2026-03-10') / 60000;
+  assert.equal(minutes('a1'), 90);
+  assert.equal(minutes('a2'), 90);
+  assert.equal(minutes('b1'), 120);
 });

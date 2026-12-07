@@ -1,7 +1,7 @@
 // The timer card. The round button's colour and icon are the status.
 import { S, info, timer } from '../state.js';
-import { fmtHms } from '../lib/time.js';
-import { trackedMs } from '../lib/records.js';
+import { fmtHms, dayKey } from '../lib/time.js';
+import { taskMsOn } from '../lib/records.js';
 import { updateIdleNotice } from '../notifications.js';
 import { renderPicker } from './picker.js';
 import { $ } from '../ui.js';
@@ -22,7 +22,10 @@ export function renderRun() {
 }
 
 export function renderTimer() {
-  const secs = timer.cur ? Math.floor((timer.carried + trackedMs(timer.cur)) / 1000) : 0;
+  // The day's total for the task, not just this session. While running, "the day" is the one the
+  // session is filed under, so the clock does not drop to zero before it is split at midnight.
+  const day = timer.run === 'stopped' ? dayKey() : dayKey(new Date(timer.cur.start));
+  const secs = Math.floor(taskMsOn(S.days, S.manual, S.selected, day) / 1000);
   const full = fmtHms(secs);
   $('timerHm').textContent = full.slice(0, -3);
   $('timerS').textContent = full.slice(-2);
