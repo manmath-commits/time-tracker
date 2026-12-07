@@ -13,6 +13,13 @@
   <div class="top__right" id="topRight" hidden>
     <button class="icon" id="pinBtn" type="button" aria-pressed="false" aria-label="Keep on top" title="Keep on top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2h5l-.7 4.2 2.2 2.3H4l2.2-2.3z M8 8.5V14"/></svg></button>
     <button class="icon" id="miniBtn" type="button" aria-label="Mini widget" title="Mini widget"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2z M8 8.5h4.5v2.5H8z"/></svg></button>
+    <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="Account" title="Account"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.6-2.9 2.7-4.3 5.2-4.3s4.6 1.4 5.2 4.3"/></svg></button>
+    <div class="menu" id="menu" hidden>
+      <div class="menu__who"><b id="menuName"></b><span class="small muted" id="menuRole"></span></div>
+      <button type="button" id="refreshBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6 M13 2.5v3h-3"/></svg>Refresh data</button>
+      <button type="button" id="signOut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 2.5h-4v11h4 M10 5l3 3-3 3 M13 8H6"/></svg>Log out</button>
+      <p class="menu__sync small muted" id="syncOut" role="status">Not synced yet</p>
+    </div>
   </div>
 </header>
 
@@ -88,7 +95,7 @@
     </section>
 
     <section class="pane" id="pane-more" role="tabpanel" aria-labelledby="tab-more" hidden>
-      <div class="bar"><span class="account"><b id="whoName"></b><span class="small muted" id="whoRole"></span></span><button class="btn btn--sm" id="signOut" type="button">Sign out</button></div>
+      <div class="bar"><span class="account"><b id="whoName"></b><span class="small muted" id="whoRole"></span></span></div>
       <dl class="kv">
         <dt>Idle</dt><dd id="idleOut">–</dd>
         <dt>Last capture</dt><dd id="shotOut">–</dd>

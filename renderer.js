@@ -386,10 +386,48 @@
     S.manual = S.manual.filter((m) => m.id !== b.dataset.withdraw); save(); renderManual(); renderTimeline();
   });
 
+  // ---------- sync with the server ----------
+  // Runs once every idle-time period, and at once on Refresh data and Log out.
+  // There is no server yet: sendToServer is the single place to connect it. Until then
+  // nothing leaves this computer and the app says so.
+  let lastSyncAt = Date.now(), syncing = null, leaving = false;
+  async function sendToServer() {
+    return { ok: false, reason: 'No server connected yet' };
+  }
+  function syncData(why) {
+    if (!me) return Promise.resolve({ ok: false });
+    if (syncing) return syncing;
+    lastSyncAt = Date.now();
+    save();
+    syncing = sendToServer({ email: me.email, days: S.days, manual: S.manual })
+      .catch((e) => ({ ok: false, reason: e.message }))
+      .then((res) => {
+        syncing = null;
+        $('syncOut').textContent = res.ok ? `Synced at ${clock(Date.now())}` : `Not sent at ${clock(Date.now())}. ${res.reason}. Data is kept on this computer.`;
+        if (why !== 'timer') log(`sync (${why}): ${res.ok ? 'sent' : res.reason}`);
+        return res;
+      });
+    return syncing;
+  }
+  $('refreshBtn').onclick = async () => {
+    $('refreshBtn').disabled = true;
+    const res = await syncData('refresh');
+    $('refreshBtn').disabled = false;
+    toast(res.ok ? 'Data sent to the server' : `Nothing sent. ${res.reason}`);
+  };
+  const showMenu = (on) => { $('menu').hidden = !on; $('menuBtn').setAttribute('aria-expanded', on); };
+  $('menuBtn').onclick = () => showMenu($('menu').hidden);
+  document.addEventListener('click', (e) => { if (!e.target.closest('#menu, #menuBtn')) showMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menu').hidden) { showMenu(false); $('menuBtn').focus(); } });
+
   // ---------- sign-in screens ----------
-  function signOut() {
+  async function signOut() {
+    if (leaving) return;
+    leaving = true;
     if (run !== 'stopped') stop(); // a running timer is stopped and saved first
     save();
+    // send everything before leaving, but never keep the user waiting on a slow network
+    await Promise.race([syncData('logout'), new Promise((done) => setTimeout(done, 5000))]);
     try { localStorage.removeItem('tt-session'); } catch (e) {}
     location.reload();
   }
@@ -472,6 +510,8 @@
     const now = Date.now(), gap = now - lastTick; lastTick = now;
     if (!me) return;
     const ir = await api.idle(); renderChecks(ir);
+    if (leaving) return;
+    if (now - lastSyncAt >= RULES.idleSec * 1000) syncData('timer');
     // 8 hours without keyboard or mouse input ends the session
     if (now - session.at > SESSION_MS) { signOut(); return; }
     const lastInput = now - ir.s * 1000;
@@ -512,6 +552,9 @@
   if (!me && api.setMini) api.setMini(false);
   renderRun(); renderTimeline(); renderManual(); showTab(S.tab);
   $('auth').hidden = !!me; $('appMain').hidden = !me; $('topRight').hidden = !me;
-  if (me) { $('whoName').textContent = me.name; $('whoRole').textContent = `${me.roleLabel} · ${COMPANY}`; }
+  if (me) {
+    $('whoName').textContent = $('menuName').textContent = me.name;
+    $('whoRole').textContent = $('menuRole').textContent = `${me.roleLabel} · ${COMPANY}`;
+  }
   else $('lEmail').focus();
 })();
