@@ -1,0 +1,39 @@
+// Rules about recorded time. No screen or storage access here, so it can be tested on its own.
+// A tracked session: { id, taskId, start, end, idle: [{ start, end }], shots: [] }
+// A manual entry:    { id, taskId, start, end, reason, status }
+import { midnight } from './time.js';
+
+export const idleMs = (s) => s.idle.reduce((a, i) => a + (i.end - i.start), 0);
+export const trackedMs = (s) => Math.max(0, s.end - s.start - idleMs(s));
+
+// tracked intervals of a session: the session minus its idle spans
+export function segs(s) {
+  const out = []; let c = s.start;
+  [...s.idle].sort((a, b) => a.start - b.start).forEach((i) => { if (i.start > c) out.push([c, i.start]); c = Math.max(c, i.end); });
+  if (s.end > c) out.push([c, s.end]);
+  return out;
+}
+
+// Checks a manual time request. Returns { error } or { start, end, reason, minutes }.
+export function validateManual({ date, from, to, reason }, { days, manual, manualDays, now = Date.now() }) {
+  if (!date || !from || !to) return { error: 'Choose a date, a start time and an end time.' };
+  const start = new Date(`${date}T${from}:00`).getTime(), end = new Date(`${date}T${to}:00`).getTime();
+  if (end <= start) return { error: 'End time must be after start time.' };
+  if (end > now) return { error: 'You cannot add time in the future.' };
+  if (start < midnight(now) - manualDays * 86400000) return { error: `You can only add time from the last ${manualDays} days.` };
+  const hits = (a, b) => start < b && end > a;
+  if (Object.values(days).flat().some((s) => segs(s).some(([a, b]) => hits(a, b)))) return { error: 'This overlaps time that was already tracked.' };
+  if (manual.some((m) => m.status !== 'rejected' && hits(m.start, m.end))) return { error: 'This overlaps another manual entry.' };
+  const minutes = (end - start) / 60000;
+  const text = String(reason || '').trim();
+  if (!text) return { error: 'Add a reason so HR can review it.', minutes };
+  return { start, end, reason: text, minutes };
+}
+
+// Gaps of 5 minutes or more between first and last. `busy` is [{ a, b }] in minutes, sorted by a.
+export function freeSlots(busy, first, last) {
+  const free = []; let at = first;
+  busy.forEach((e) => { if (e.a - at >= 5 && at < last) free.push([at, Math.min(e.a, last)]); at = Math.max(at, e.b); });
+  if (last - at >= 5) free.push([at, last]);
+  return free;
+}

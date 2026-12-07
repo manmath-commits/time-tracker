@@ -2,9 +2,10 @@
   "name": "te-work-tracker",
   "version": "0.1.0",
   "description": "TE Work Tracker",
-  "main": "main.js",
+  "main": "src/main/index.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "dist": "electron-builder --publish never",
     "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac --x64 --arm64 --publish never",
@@ -15,22 +16,16 @@
     "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.techexactly.worktracker",
     "productName": "TE Work Tracker",
     "npmRebuild": false,
-    "afterPack": "build/adhoc-sign.js",
+    "afterPack": "build/after-pack.js",
     "files": [
-      "main.js",
-      "preload.js",
-      "index.html",
-      "renderer.js",
-      "app.css",
-      "logo.png",
-      "fonts/**",
+      "src/**",
       "package.json",
       "build/icon.png"
     ],
@@ -79,5 +74,11 @@
   "author": {
     "name": "Tech Exactly",
     "email": "noreply@example.com"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "overrides": {
+    "tar": "^7.5.24"
   }
 }

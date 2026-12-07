@@ -18,7 +18,7 @@ captures periodic screenshots. All data stays on your computer.
 | Screenshots | One image per screen, on Start and then every 10 minutes while the timer runs |
 | Today's timeline | Tracked, approved manual, requested and not tracked time |
 | Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
-| Active window | Shows the application and window title currently in use |
+| Active window | While the timer runs, shows the application and window title in use |
 | Widget window | Resizable, with a mini view and keep on top. The button shows the status: green to start, red while tracking, amber when paused. Follows the system light or dark theme |
 | Account menu | **Refresh data** syncs at once; **Log out** stops the timer, syncs and signs out. A sync also runs every 10 minutes, when the connection returns and when the app opens. There is no server yet, so nothing is sent |
 | Idle notice | A desktop notification each time the timer pauses for idle, removed when it resumes |
@@ -66,6 +66,9 @@ Smart App Control cannot allow a single app. To install, it has to be turned off
 After installing, open **TE Work Tracker** from the Desktop shortcut or the Start menu.
 
 ### macOS
+
+Needs macOS 13 or newer. Because the build is not signed with an Apple certificate, macOS may not show
+the idle and offline notifications.
 
 1. Open the `.dmg` and drag **TE Work Tracker** into Applications.
 2. Open it. macOS will say it cannot verify the developer. Close that message.
@@ -125,11 +128,12 @@ This is a prototype without a server. Use the sample account shown on the sign-i
 
 ## Development
 
-Requires Node.js 18 or newer.
+Requires Node.js 22.12 or newer.
 
 ```bash
 npm install
 npm start          # run from source
+npm test           # check the time and manual entry rules
 npm run dist       # build installers for the current OS into dist/
 ```
 
@@ -140,13 +144,26 @@ Each run also publishes the installers as a release.
 
 ### Project layout
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `main.js` | Main process: screenshots, idle detection, active window, file storage |
-| `preload.js` | Secure bridge between the main process and the UI |
-| `index.html`, `app.css` | User interface |
-| `renderer.js` | Timer, idle, timeline and manual time logic |
+| `src/main/` | Main process: `window`, `capture` (screenshots), `activity` (idle, clicks, active window), `security` |
+| `src/preload.js` | The only bridge between the main process and the page |
+| `src/renderer/` | The page: `index.html`, `app.css`, fonts and logo |
+| `src/renderer/js/` | `main` (entry), `tracker`, `auth`, `sync`, `state`, `notifications` |
+| `src/renderer/js/views/` | One file for each part of the screen |
+| `src/renderer/js/lib/` | Time and record rules with no screen access, covered by `test/` |
+| `src/renderer/js/data/sample.js` | Sample accounts and tasks, to be replaced by the server |
+| `build/` | App icon and the packaging step |
 | `.github/workflows/build.yml` | Cross-platform installer build |
+
+## Security
+
+- The page runs sandboxed with a strict content policy and no direct access to the system.
+- It cannot navigate away, open windows or use web permissions other than notifications.
+- Installed builds have no developer tools and do not start with a debugger attached.
+- **Limits of this prototype:** sign-in is checked on the computer, and time records and screenshots are
+  stored there unencrypted. A user can change them. A server must check sign-in, roles and time before
+  this is used for real work.
 
 ## Privacy
 

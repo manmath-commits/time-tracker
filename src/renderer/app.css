@@ -1,9 +1,9 @@
-@font-face { font-family: "Archivo"; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-@font-face { font-family: "IBM Plex Sans"; src: url("fonts/plex-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "IBM Plex Sans"; src: url("fonts/plex-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "IBM Plex Sans"; src: url("fonts/plex-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("assets/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("assets/fonts/plex-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("assets/fonts/plex-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("assets/fonts/plex-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("assets/fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("assets/fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
 
 :root {
   color-scheme: light dark;
@@ -23,7 +23,6 @@
     --green-wash: #17301f; --green-ink: #6fd49c; --amber-wash: #34280f; --amber-ink: #eab45c;
     --blue: #5b8fc4; --hatch: #6b4f1d; --faded: #343438; --work: #2b2b2f;
   }
-  .top img { background: #fff; padding: 2px 6px; border-radius: 6px; height: 22px; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -42,7 +41,7 @@ body { background: var(--paper) !important; }
 
 /* title row */
 .top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 38px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--rule-2); }
-.top img { height: 20px; display: block; }
+.top img { height: 24px; display: block; }
 .top__right { display: flex; gap: 2px; }
 .icon { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--ink-2); }
 .icon:hover { background: var(--rule-2); color: var(--ink); }
