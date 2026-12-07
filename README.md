@@ -12,11 +12,13 @@ captures periodic screenshots. All data stays on your computer.
 
 | Feature | Details |
 |---|---|
-| Assigned tasks | Tasks are grouped under projects, including a company default project. Users cannot create or edit them |
+| Assigned tasks | Tasks are grouped under projects that open and close, including a company default project. Users cannot create or edit them |
 | Sign-in | Prototype sign-in with sample accounts, shown on the sign-in screen, and a forgot password screen. No server yet |
 | Idle pause | Pauses after 10 seconds without input (a testing value; the product default is 5 minutes); resumes only on a mouse click or key press |
 | Screenshots | One image per screen, on Start and then every 10 minutes while the timer runs |
-| Today's timeline | Tracked, approved manual, requested and not tracked time |
+| Today's timeline | Tracked time in project colours, approved manual, requested and not tracked time |
+| This week | Tracked and approved manual time for each day, in the full-size window |
+| Full-size window | Sidebar, today, the week and manual time, with the timer and projects on the right |
 | Manual time | Pick a free slot, give a reason and submit for approval; pending entries can be withdrawn |
 | Active window | While the timer runs, shows the application and window title in use |
 | Widget window | Resizable, with a mini view and keep on top. The button shows the status: green to start, red while tracking, amber when paused. Follows the system light or dark theme |
@@ -111,11 +113,11 @@ This is a prototype without a server. Use the sample account shown on the sign-i
 
 ## Usage
 
-1. Sign in, then choose a task under **My tasks**.
+1. Sign in, then choose a task under **Projects**.
 2. Press the green **play** button. The timer runs and screenshots are taken at the set interval.
 3. After 10 seconds without input the timer pauses and the button turns amber. Click or press any key to resume.
 4. Press the red **stop** button to save the session. Today's timeline updates.
-5. Use **+ Add missed time** for work the tracker did not record.
+5. Use **+ Add time** for work the tracker did not record.
 6. Use **Open screenshots folder** to view captured images.
 
 ## Platform support
@@ -148,7 +150,7 @@ Each run also publishes the installers as a release.
 |---|---|
 | `src/main/` | Main process: `window`, `capture` (screenshots), `activity` (idle, clicks, active window), `security` |
 | `src/preload.js` | The only bridge between the main process and the page |
-| `src/renderer/` | The page: `index.html`, `app.css`, fonts and logo |
+| `src/renderer/` | The page: `index.html`, `app.css` and logo |
 | `src/renderer/js/` | `main` (entry), `tracker`, `auth`, `sync`, `state`, `notifications` |
 | `src/renderer/js/views/` | One file for each part of the screen |
 | `src/renderer/js/lib/` | Time and record rules with no screen access, covered by `test/` |

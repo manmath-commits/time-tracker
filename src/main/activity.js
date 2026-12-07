@@ -26,7 +26,6 @@ function startClickHook() {
   console.log('click detection:', clickHook);
 }
 function stopClickHook() { try { if (uio) uio.stop(); } catch (e) {} }
-const clickStatus = () => clickHook;
 
 handle('last-click', () => ({ t: lastClick, alive: hookEvents > 0, mode: clickHook }));
 
@@ -56,4 +55,4 @@ handle('active-window', async () => {
   }
 });
 
-module.exports = { startClickHook, stopClickHook, clickStatus };
+module.exports = { startClickHook, stopClickHook };

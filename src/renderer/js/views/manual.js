@@ -5,7 +5,7 @@ import { S, save, info, autoApprove } from '../state.js';
 import { clock, dur, dayKey, midnight, hhmm, minToClock } from '../lib/time.js';
 import { segs, validateManual, freeSlots } from '../lib/records.js';
 import { esc } from '../lib/html.js';
-import { $, log, toast } from '../ui.js';
+import { $, toast } from '../ui.js';
 import { renderTimeline } from './timeline.js';
 import { renderPicker } from './picker.js';
 
@@ -19,9 +19,9 @@ export function renderManual() {
   $('manualList').innerHTML = rows.length ? rows.map((m) => {
     const { task, project } = info(m.taskId);
     return `<div class="entry">
-      <div class="entry__main"><b>${esc(task.name)}</b> <span class="muted small">${esc(project.name)}</span>
-        <div class="mono small">${dateLabel(m.start)} · ${clock(m.start)}–${clock(m.end)} · ${dur((m.end - m.start) / 60000)}</div>
-        <div class="small muted">${esc(m.reason)}</div></div>
+      <div class="entry__main"><b>${esc(task.name)}</b><span class="small muted">${esc(project.name)} · ${esc(m.reason)}</span></div>
+      <span class="entry__when">${dateLabel(m.start)}, ${clock(m.start)}–${clock(m.end)}</span>
+      <b class="entry__dur">${dur((m.end - m.start) / 60000)}</b>
       <div class="entry__side"><span class="tag ${esc(m.status)}">${m.auto ? 'Approved · automatically (HR)' : esc(STATUS[m.status] || m.status)}</span>
         ${m.status === 'pending' ? `<button class="btn btn--sm btn--ghost" data-withdraw="${esc(m.id)}">Withdraw</button>` : ''}</div>
     </div>`;
@@ -91,7 +91,6 @@ function submit(e) {
   S.manual.push({ id: 'm' + Date.now(), taskId: $('mTask').value, start: r.start, end: r.end, reason: r.reason, ...decision });
   save(); closeForm(); renderManual(); renderTimeline(); renderPicker();
   const auto = decision.status === 'approved';
-  log(`manual entry · ${dur(r.minutes)} · ${auto ? 'auto-approved (HR)' : 'pending approval'}`);
   toast(auto ? `${dur(r.minutes)} added and approved` : `${dur(r.minutes)} submitted for HR approval`);
 }
 

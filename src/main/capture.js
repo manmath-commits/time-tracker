@@ -59,4 +59,3 @@ handle('screenshot', async (_e, label) => {
   }
 });
 
-module.exports = { shotDir };

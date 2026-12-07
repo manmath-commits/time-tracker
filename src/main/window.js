@@ -23,7 +23,7 @@ function createWindow() {
   const win = new BrowserWindow({
     ...SIZE, ...(saved || {}),
     useContentSize: true, minWidth: 300, minHeight: 112, autoHideMenuBar: true, title: 'TE Work Tracker',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141416' : '#f1efeb',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#161618' : '#f2f2f5',
     alwaysOnTop: !!prefs.pinned,
     icon: fs.existsSync(ICON) ? ICON : undefined,
     webPreferences: {

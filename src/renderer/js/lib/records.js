@@ -1,7 +1,7 @@
 // Rules about recorded time. No screen or storage access here, so it can be tested on its own.
 // A tracked session: { id, taskId, start, end, idle: [{ start, end }], shots: [] }
 // A manual entry:    { id, taskId, start, end, reason, status }
-import { midnight } from './time.js';
+import { midnight, dayKey } from './time.js';
 
 export const idleMs = (s) => s.idle.reduce((a, i) => a + (i.end - i.start), 0);
 export const trackedMs = (s) => Math.max(0, s.end - s.start - idleMs(s));
@@ -12,6 +12,25 @@ export function segs(s) {
   [...s.idle].sort((a, b) => a.start - b.start).forEach((i) => { if (i.start > c) out.push([c, i.start]); c = Math.max(c, i.end); });
   if (s.end > c) out.push([c, s.end]);
   return out;
+}
+
+// the first midnight after a moment
+export const nextMidnight = (ms) => new Date(ms).setHours(24, 0, 0, 0);
+
+// Records are filed by day. If a session runs past midnight, this ends it there and
+// returns the remainder as a new session; otherwise it returns null.
+export function splitAtMidnight(s) {
+  const cut = nextMidnight(s.start);
+  if (s.end <= cut) return null;
+  const rest = {
+    id: 's' + cut, taskId: s.taskId, start: cut, end: s.end,
+    idle: s.idle.filter((i) => i.end > cut).map((i) => ({ start: Math.max(i.start, cut), end: i.end })),
+    shots: s.shots.filter((t) => t >= cut),
+  };
+  s.idle = s.idle.filter((i) => i.start < cut).map((i) => ({ start: i.start, end: Math.min(i.end, cut) }));
+  s.shots = s.shots.filter((t) => t < cut);
+  s.end = cut;
+  return rest;
 }
 
 // Checks a manual time request. Returns { error } or { start, end, reason, minutes }.
@@ -36,4 +55,19 @@ export function freeSlots(busy, first, last) {
   busy.forEach((e) => { if (e.a - at >= 5 && at < last) free.push([at, Math.min(e.a, last)]); at = Math.max(at, e.b); });
   if (last - at >= 5) free.push([at, last]);
   return free;
+}
+
+// Tracked plus approved manual minutes for each day of the week, Monday first.
+export function weekTotals(days, manual, now = Date.now()) {
+  const monday = new Date(midnight(now));
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(monday);
+    date.setDate(date.getDate() + i);
+    const key = dayKey(date);
+    const tracked = (days[key] || []).reduce((a, s) => a + trackedMs(s), 0);
+    const approved = manual.filter((m) => m.status === 'approved' && dayKey(new Date(m.start)) === key)
+      .reduce((a, m) => a + (m.end - m.start), 0);
+    return { key, date: date.getTime(), minutes: (tracked + approved) / 60000 };
+  });
 }

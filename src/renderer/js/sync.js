@@ -5,7 +5,7 @@
 import { RULES } from './config.js';
 import { me, S, save } from './state.js';
 import { clock } from './lib/time.js';
-import { $, log } from './ui.js';
+import { $ } from './ui.js';
 
 async function sendToServer() {
   return { ok: false, reason: 'No server connected yet' };
@@ -22,7 +22,7 @@ export function syncData(why) {
     .then((res) => {
       syncing = null;
       $('syncOut').textContent = res.ok ? `Synced at ${clock(Date.now())}` : `Not sent at ${clock(Date.now())}. ${res.reason}. Data is kept on this computer.`;
-      if (why !== 'timer') log(`sync (${why}): ${res.ok ? 'sent' : res.reason}`);
+      $('syncSide').textContent = res.ok ? `Synced at ${clock(Date.now())}` : 'Not synced. Saved on this computer.';
       return res;
     });
   return syncing;

@@ -27,10 +27,11 @@ window.addEventListener('beforeunload', save);
 
 document.body.classList.toggle('signed-out', !me);
 renderRun(); renderTimeline(); renderManual(); showTab(S.tab);
-$('auth').hidden = !!me; $('appMain').hidden = !me; $('topRight').hidden = !me;
+$('auth').hidden = !!me; $('appMain').hidden = !me; $('topRight').hidden = !me; $('side').hidden = !me;
 
 if (me) {
-  $('whoName').textContent = $('menuName').textContent = me.name;
+  $('whoName').textContent = $('menuName').textContent = $('sideName').textContent = me.name;
+  $('initials').textContent = me.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   $('whoRole').textContent = $('menuRole').textContent = `${me.roleLabel} · ${COMPANY}`;
   syncData('start'); // anything left from before goes out first
   if (!navigator.onLine) onOffline();

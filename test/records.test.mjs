@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { segs, trackedMs, validateManual, freeSlots } from '../src/renderer/js/lib/records.js';
+import { segs, trackedMs, validateManual, freeSlots, splitAtMidnight, weekTotals } from '../src/renderer/js/lib/records.js';
 import { esc } from '../src/renderer/js/lib/html.js';
 
 const at = (time) => new Date(`2026-03-10T${time}:00`).getTime();
@@ -31,4 +31,36 @@ test('free slots are the gaps of 5 minutes or more', () => {
 
 test('escaping covers every character that can end text or an attribute', () => {
   assert.equal(esc(`<a href="x" title='y'>&`), '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;');
+});
+
+test('a session past midnight is split between the two days', () => {
+  const night = (day, time) => new Date(`2026-03-${day}T${time}:00`).getTime();
+  const s = {
+    taskId: 't1', start: night(10, '23:00'), end: night(11, '01:00'),
+    idle: [{ start: night(10, '23:50'), end: night(11, '00:10') }],
+    shots: [night(10, '23:00'), night(11, '00:30')],
+  };
+  const whole = trackedMs(s);
+  const rest = splitAtMidnight(s);
+  assert.equal(s.end, night(11, '00:00'));
+  assert.equal(rest.start, night(11, '00:00'));
+  assert.equal(trackedMs(s), 50 * 60000);
+  assert.equal(trackedMs(rest), 50 * 60000);
+  assert.equal(trackedMs(s) + trackedMs(rest), whole);
+  assert.deepEqual([s.shots.length, rest.shots.length], [1, 1]);
+  assert.equal(splitAtMidnight(s), null);
+  assert.equal(splitAtMidnight(rest), null);
+});
+
+test('week totals run Monday to Sunday and count approved manual time only', () => {
+  const at = (day, time) => new Date(`2026-03-${day}T${time}:00`).getTime();
+  const days = { '2026-03-09': [{ start: at('09', '09:00'), end: at('09', '10:00'), idle: [], shots: [] }] };
+  const manual = [
+    { start: at('11', '09:00'), end: at('11', '09:30'), status: 'approved' },
+    { start: at('11', '10:00'), end: at('11', '11:00'), status: 'pending' },
+  ];
+  const week = weekTotals(days, manual, at('15', '12:00')); // a Sunday
+  assert.equal(week[0].key, '2026-03-09');
+  assert.equal(week[6].key, '2026-03-15');
+  assert.deepEqual(week.map((d) => d.minutes), [60, 0, 30, 0, 0, 0, 0]);
 });

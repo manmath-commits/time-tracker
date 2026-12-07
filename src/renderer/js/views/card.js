@@ -14,6 +14,7 @@ export function renderRun() {
   const label = timer.run === 'stopped' ? 'Start timer' : timer.run === 'tracking' ? 'Stop timer' : 'Paused. Click or press any key to resume';
   button.title = label; button.setAttribute('aria-label', label);
   const sel = info(S.selected);
+  $('card').style.setProperty('--project', sel.project.color || 'var(--ink-3)');
   $('project').textContent = sel.project.name; $('project').title = sel.project.name;
   $('task').textContent = sel.task.name; $('task').title = sel.task.name;
   $('pickHint').textContent = running ? 'Stop the timer to switch task' : 'Pick a task, then press play';
@@ -21,7 +22,7 @@ export function renderRun() {
 }
 
 export function renderTimer() {
-  const secs = timer.cur ? Math.floor(trackedMs(timer.cur) / 1000) : 0;
+  const secs = timer.cur ? Math.floor((timer.carried + trackedMs(timer.cur)) / 1000) : 0;
   const full = fmtHms(secs);
   $('timerHm').textContent = full.slice(0, -3);
   $('timerS').textContent = full.slice(-2);

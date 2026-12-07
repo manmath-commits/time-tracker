@@ -1,4 +1,4 @@
-// The "More" tab: idle state, last and next screenshot, active window and diagnostics.
+// The "More" tab: idle state, last and next screenshot and the active window.
 import { RULES } from '../config.js';
 import { timer } from '../state.js';
 import { pad, clock } from '../lib/time.js';
@@ -11,11 +11,11 @@ export function renderChecks(idle) {
   const next = timer.run === 'tracking' ? Math.max(0, Math.ceil((timer.lastShotAt + RULES.everySec * 1000 - Date.now()) / 1000)) : null;
   const left = next === null ? '–' : `${pad(Math.floor(next / 60))}:${pad(next % 60)}`;
   $('nextOut').textContent = left;
-  $('nextLine').textContent = next === null ? '' : `Screenshot in ${left}`;
+  $('nextLine').textContent = $('nextWide').textContent = next === null ? '' : `Screenshot in ${left}`;
 }
 
 export function clearNextShot() {
-  $('nextLine').textContent = ''; $('nextOut').textContent = '–';
+  $('nextLine').textContent = $('nextWide').textContent = ''; $('nextOut').textContent = '–';
 }
 
 export function renderWin(win) {
@@ -36,5 +36,4 @@ export function initStatus() {
   $('everyText').textContent = `A screenshot of your screen every ${every} while the timer runs.`;
   $('idleText').textContent = `Time pauses after ${idleLimit} without keyboard or mouse input.`;
   $('open').onclick = () => window.api.openFolder();
-  window.api.env().then((env) => { $('env').textContent = JSON.stringify(env, null, 2); });
 }

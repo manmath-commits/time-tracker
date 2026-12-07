@@ -1,22 +1,28 @@
-// Tabs, the account menu and the widget window buttons.
+// Tabs or sidebar, the account menu and the window buttons.
 import { S, save } from '../state.js';
 import { $ } from '../ui.js';
 import { renderTimeline } from './timeline.js';
 
 const TABS = ['tasks', 'today', 'manual', 'more'];
-const wide = window.matchMedia('(min-width: 700px) and (min-height: 421px)');
+// keep in step with the full-size rules in app.css
+const wide = window.matchMedia('(min-width: 860px) and (min-height: 421px)');
 
 export function showTab(chosen) {
   if (!TABS.includes(chosen)) chosen = 'tasks';
-  // in the wide layout the task list is always on screen, so its tab hands over to the timeline
-  const name = chosen === 'tasks' && wide.matches ? 'today' : chosen;
+  // The full-size window shows tasks, today, the week and manual time together; only "More" swaps in.
+  const full = wide.matches;
+  const more = chosen === 'more';
   TABS.forEach((t) => {
-    $(`tab-${t}`).setAttribute('aria-selected', t === name);
-    $(`tab-${t}`).tabIndex = t === name ? 0 : -1;
-    $(`pane-${t}`).hidden = t !== name && !(t === 'tasks' && wide.matches);
+    $(`tab-${t}`).setAttribute('aria-selected', t === chosen);
+    $(`tab-${t}`).tabIndex = t === chosen ? 0 : -1;
+    $(`pane-${t}`).hidden = full ? (t !== 'tasks' && (t === 'more') !== more) : t !== chosen;
   });
+  $('week').hidden = !full || more;
+  $('pageTitle').textContent = more ? 'More' : 'Today';
+  $('navHome').toggleAttribute('aria-current', !more);
+  $('navMore').toggleAttribute('aria-current', more);
   S.tab = chosen; save();
-  if (name === 'today') renderTimeline();
+  if (full || chosen === 'today') renderTimeline();
 }
 
 function bindTabs() {
@@ -25,21 +31,25 @@ function bindTabs() {
   tabs.addEventListener('keydown', (e) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
-    const shown = TABS.filter((t) => $(`tab-${t}`).offsetParent);
-    const next = shown[(shown.indexOf(e.target.dataset.tab) + step + shown.length) % shown.length];
+    const next = TABS[(TABS.indexOf(e.target.dataset.tab) + step + TABS.length) % TABS.length];
     showTab(next); $(`tab-${next}`).focus();
   });
   wide.addEventListener('change', () => showTab(S.tab));
-  window.addEventListener('resize', () => { if (S.tab === 'today') renderTimeline(); });
+  window.addEventListener('resize', () => { if (wide.matches || S.tab === 'today') renderTimeline(); });
+  $('navHome').onclick = () => showTab('today');
+  $('navMore').onclick = () => showTab('more');
+  $('navShots').onclick = () => window.api.openFolder();
   $('day').onclick = () => showTab('today');
   $('alert').onclick = () => { window.api.setMini(false); showTab('more'); };
 }
 
 function bindMenu() {
-  const showMenu = (on) => { $('menu').hidden = !on; $('menuBtn').setAttribute('aria-expanded', on); };
-  $('menuBtn').onclick = () => showMenu($('menu').hidden);
-  document.addEventListener('click', (e) => { if (!e.target.closest('#menu, #menuBtn')) showMenu(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menu').hidden) { showMenu(false); $('menuBtn').focus(); } });
+  const buttons = [$('menuBtn'), $('accountBtn')];
+  let opener = buttons[0];
+  const showMenu = (on) => { $('menu').hidden = !on; buttons.forEach((b) => b.setAttribute('aria-expanded', on)); };
+  buttons.forEach((b) => { b.onclick = () => { opener = b; showMenu($('menu').hidden); }; });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#menu, #menuBtn, #accountBtn')) showMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menu').hidden) { showMenu(false); opener.focus(); } });
 }
 
 function bindWindowButtons() {

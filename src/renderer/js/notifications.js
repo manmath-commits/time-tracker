@@ -1,6 +1,5 @@
 // Desktop notifications.
 import { me, S, info, timer } from './state.js';
-import { log } from './ui.js';
 
 // One notification each time the timer pauses for idle. It stays up while the user is
 // away (where the system allows) and is removed once the timer resumes or stops.
@@ -11,7 +10,6 @@ export function updateIdleNotice() {
       body: `${info(S.selected).task.name}. Click or press any key to resume.`,
       requireInteraction: true,
     });
-    log('idle · notification shown');
   } else if (timer.run !== 'idle' && idleNote) {
     idleNote.close(); idleNote = null;
   }
@@ -28,7 +26,6 @@ export function onOffline() {
     offlineToldAt = Date.now();
     const body = 'Tracking still works. Your data is saved on this computer and will be sent when you are back online.';
     new Notification('You are offline', { body });
-    log('offline · notification shown');
   }, OFFLINE_WAIT_MS);
 }
 export const onOnline = () => clearTimeout(offlineTimer);
