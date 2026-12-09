@@ -47,7 +47,9 @@ handle('idle', async () => {
 handle('active-window', async () => {
   if (!activeWin) return { ok: false, error: 'active-win module not loaded' };
   try {
-    const w = await activeWin();
+    // Accessibility is only needed for a browser's address, which the app does not read. Asking for it
+    // made macOS show its permission prompt again every 2 seconds.
+    const w = await activeWin({ accessibilityPermission: false });
     if (!w) return { ok: false, error: 'No active window returned (null)' };
     return { ok: true, title: w.title, app: w.owner && w.owner.name };
   } catch (e) {

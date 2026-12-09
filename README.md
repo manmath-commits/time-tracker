@@ -79,7 +79,7 @@ the idle and offline notifications.
 4. If macOS says the app is damaged, run this in Terminal, then open it again:
    `xattr -cr "/Applications/TE Work Tracker.app"`
 5. In **Privacy & Security**, allow **Screen Recording** (for screenshots) and **Accessibility**
-   (for window titles and click detection), then restart the app.
+   (for click detection; window titles need Screen Recording only), then restart the app.
 
 Do not turn off Gatekeeper for the whole computer. The steps above allow only this app.
 
