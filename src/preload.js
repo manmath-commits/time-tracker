@@ -8,4 +8,8 @@ contextBridge.exposeInMainWorld('api', {
   windowState: () => ipcRenderer.invoke('window-state'),
   setPinned: (on) => ipcRenderer.invoke('window-pin', on),
   setMini: (on) => ipcRenderer.invoke('window-mini', on),
+  minimize: () => ipcRenderer.invoke('window-minimize'),
+  launchInfo: () => ipcRenderer.invoke('launch-info'),
+  autostartState: () => ipcRenderer.invoke('autostart-state'),
+  setAutostart: (on) => ipcRenderer.invoke('autostart-set', on),
 });

@@ -1,8 +1,8 @@
 // The timer: start, stop, idle pause, screenshots and the clock that drives them.
 import { RULES, SESSION_MS } from './config.js';
-import { me, session, S, save, today, info, timer, app } from './state.js';
+import { me, session, S, save, today, info, timer, app, ALL } from './state.js';
 import { dur, dayKey } from './lib/time.js';
-import { trackedMs, nextMidnight, splitAtMidnight } from './lib/records.js';
+import { trackedMs, nextMidnight, splitAtMidnight, lastTaskId } from './lib/records.js';
 import { writeJson } from './store.js';
 import { $, toast } from './ui.js';
 import { syncIfDue } from './sync.js';
@@ -41,6 +41,21 @@ function start() {
   timer.cur = { id: 's' + now, taskId: S.selected, start: now, end: now, idle: [], shots: [] };
   today().push(timer.cur); timer.run = 'tracking'; timer.carried = 0; timer.lastShotAt = 0; lastTick = now;
   save(); redraw();
+}
+
+// When the computer starts the app (not the user), carry on with the task worked on last.
+// It runs once per run, only for a signed-in user who has not turned it off.
+export async function autoStart() {
+  const { atLogin } = await api.launchInfo();
+  if (!atLogin || S.autoTimer === false || timer.run !== 'stopped' || app.leaving) return;
+  const id = lastTaskId(S.days) || S.selected;
+  if (!ALL.some((x) => x.task.id === id)) return; // that task is no longer assigned
+  S.selected = id;
+  start();
+  const { task, project } = info(id);
+  toast(`Timer started on ${task.name}`);
+  new Notification('Timer started', { body: `${task.name} · ${project.name}. Press stop if you are not working yet.` });
+  api.minimize();
 }
 
 export function stop() {

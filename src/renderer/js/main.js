@@ -10,7 +10,7 @@ import { renderTimeline, bindTooltip } from './views/timeline.js';
 import { renderManual, bindManual } from './views/manual.js';
 import { initStatus } from './views/status.js';
 import { bindLayout, showTab } from './views/layout.js';
-import { startTracker } from './tracker.js';
+import { startTracker, autoStart } from './tracker.js';
 import { bindAuth, signOut } from './auth.js';
 
 bindPicker(renderRun);
@@ -34,6 +34,7 @@ if (me) {
   $('initials').textContent = me.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   $('whoRole').textContent = $('menuRole').textContent = `${me.roleLabel} · ${COMPANY}`;
   syncData('start'); // anything left from before goes out first
+  autoStart();
   if (!navigator.onLine) onOffline();
 } else {
   window.api.setMini(false);

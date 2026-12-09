@@ -57,6 +57,13 @@ export function freeSlots(busy, first, last) {
 }
 
 // Everything worked on one task on one day: all its sessions plus approved manual time.
+// The task of the most recent session in the records, or null when there is none.
+export function lastTaskId(days) {
+  let best = null;
+  for (const list of Object.values(days || {})) for (const s of list) if (!best || s.end > best.end) best = s;
+  return best ? best.taskId : null;
+}
+
 export function taskMsOn(days, manual, taskId, key) {
   const tracked = (days[key] || []).filter((s) => s.taskId === taskId).reduce((a, s) => a + trackedMs(s), 0);
   const approved = manual.filter((m) => m.taskId === taskId && m.status === 'approved' && dayKey(new Date(m.start)) === key)

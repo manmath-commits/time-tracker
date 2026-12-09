@@ -53,6 +53,7 @@ handle('window-pin', (e, on) => {
   prefs.pinned = w.isAlwaysOnTop(); savePrefs();
   return prefs.pinned;
 });
+handle('window-minimize', (e) => winOf(e).minimize());
 handle('window-mini', (e, on) => {
   const w = winOf(e);
   const [width, height] = w.getContentSize();

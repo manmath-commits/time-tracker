@@ -3,6 +3,7 @@ const { app } = require('electron');
 const { lockDown, debugged } = require('./security');
 const activity = require('./activity');
 require('./capture'); // registers the screenshot handlers
+const autostart = require('./autostart'); // opening with the computer
 const { createWindow, focusWindow } = require('./window');
 
 // The AppImage cannot set up Chromium's sandbox on newer distros. Other builds keep it.
@@ -17,6 +18,7 @@ if (debugged() || !app.requestSingleInstanceLock()) {
   app.on('second-instance', focusWindow);
   app.whenReady().then(() => {
     lockDown();
+    autostart.sync();
     activity.startClickHook();
     createWindow();
   });
